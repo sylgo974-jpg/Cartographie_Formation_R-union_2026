@@ -1,221 +1,501 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cartographie des acteurs Commerce et Distribution — La Réunion</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Segoe UI', Arial, sans-serif; }
-    #header { background: #2c3e50; color: white; padding: 1rem 2rem; }
-    #header h1 { font-size: 1.5rem; margin-bottom: 0.5rem; }
-    #header p { font-size: 0.9rem; opacity: 0.9; }
-    #container { display: flex; height: calc(100vh - 80px); }
-    #sidebar { width: 350px; background: #f8f9fa; border-right: 1px solid #ddd; overflow-y: auto; padding: 1rem; }
-    #map { flex: 1; }
-    .filter-group { margin-bottom: 1rem; }
-    .filter-group label { display: block; font-weight: bold; margin-bottom: 0.3rem; font-size: 0.85rem; color: #555; }
-    .filter-group select, .filter-group input { width: 100%; padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; }
-    #stats { background: white; padding: 0.8rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem; }
-    #stats strong { color: #2c3e50; }
-    .legend { background: white; padding: 0.8rem; border-radius: 6px; font-size: 0.8rem; }
-    .legend-item { display: flex; align-items: center; margin-bottom: 0.4rem; }
-    .legend-color { width: 14px; height: 14px; border-radius: 3px; margin-right: 8px; }
-    #content-section { background: white; padding: 1rem; margin-top: 1rem; border-radius: 6px; font-size: 0.85rem; line-height: 1.5; }
-    #content-section h3 { font-size: 1rem; color: #2c3e50; margin-bottom: 0.5rem; }
-    #content-section ul { margin-left: 1.2rem; margin-bottom: 0.8rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 0.5rem; }
-    table th, table td { border: 1px solid #ddd; padding: 0.4rem; text-align: left; }
-    table th { background: #f1f1f1; }
-  </style>
-  <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte Interactive - Acteurs FPA, Logistique & Commerce Réunion</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 20px; background-color: #f4f7f6; display: flex; flex-direction: column; align-items: center; }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 30px; }
+
+        .btn-back-container { width: 100%; text-align: center; margin-top: 25px; margin-bottom: 40px; }
+        .btn-back {
+            display: inline-block; background-color: #2c3e50; color: white;
+            padding: 15px 40px; border-radius: 50px; text-decoration: none;
+            font-size: 1.1rem; font-weight: bold;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+            transition: transform 0.2s, background 0.2s; border: 2px solid white;
+        }
+        .btn-back:hover { background-color: #34495e; transform: translateY(-3px); box-shadow: 0 6px 15px rgba(0,0,0,0.3); }
+
+        .filter-container {
+            margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 10px;
+            justify-content: center; max-width: 1200px;
+        }
+        .filter-btn {
+            border: none; padding: 10px 20px; border-radius: 20px; cursor: pointer;
+            font-weight: bold; color: white; transition: transform 0.2s, opacity 0.2s;
+            opacity: 1; box-shadow: 0 2px 5px rgba(0,0,0,0.2); font-size: 0.9rem;
+        }
+        .filter-btn:hover { transform: scale(1.05); }
+        .filter-btn.inactive { opacity: 0.3; transform: scale(0.95); }
+
+        .btn-pilotage { background-color: #2c3e50; }
+        .btn-financeurs { background-color: #e67e22; }
+        .btn-of { background-color: #27ae60; }
+        .btn-public { background-color: #c0392b; }
+        .btn-logistique { background-color: #8e44ad; }
+        .btn-entreprises { background-color: #16a085; }
+        .btn-commerce { background-color: #e91e63; }
+        .btn-all { background-color: #555; }
+
+        /* Sous-filtres "familles" commerce */
+        #famille-container {
+            display: none; margin-bottom: 20px; flex-wrap: wrap; gap: 8px;
+            justify-content: center; max-width: 1100px;
+            background: #fce4ec; padding: 12px 18px; border-radius: 12px;
+            border: 2px dashed #e91e63;
+        }
+        #famille-container.visible { display: flex; }
+        .famille-btn {
+            border: 2px solid #e91e63; background: white; color: #e91e63;
+            padding: 7px 15px; border-radius: 16px; cursor: pointer;
+            font-weight: bold; font-size: 0.82rem; transition: all 0.2s;
+        }
+        .famille-btn:hover { transform: scale(1.05); }
+        .famille-btn.active { background: #e91e63; color: white; }
+
+        #counter { color: #555; font-size: 0.9rem; margin-bottom: 10px; font-weight: bold; }
+
+        #map {
+            height: 650px; width: 100%; max-width: 1100px; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.15); border: 5px solid white;
+        }
+
+        .podcast-container {
+            width: 100%; max-width: 1100px; margin-top: 30px; padding: 25px;
+            background-color: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+        }
+        .podcast-title {
+            color: #2c3e50; font-size: 1.5rem; font-weight: bold; margin-bottom: 15px;
+            text-align: center; border-bottom: 3px solid #16a085; padding-bottom: 10px;
+        }
+        .podcast-description { color: #555; font-size: 1rem; margin-bottom: 20px; text-align: center; font-style: italic; }
+
+        .info-window {
+            padding: 12px; min-width: 260px; max-width: 340px;
+            border-radius: 10px; background-color: white; text-align: left;
+        }
+        .info-logo { display: block; max-width: 150px; max-height: 80px; margin: 0 auto 12px auto; object-fit: contain; }
+        .info-title { font-weight: bold; color: #2c3e50; margin-bottom: 8px; font-size: 1.15em; border-bottom: 1px solid #eee; padding-bottom: 5px; }
+        .info-category { font-size: 0.8em; color: #7f8c8d; text-transform: uppercase; margin-bottom: 4px; font-weight: bold; letter-spacing: 1px; }
+        .info-famille { font-size: 0.85em; color: #e91e63; font-weight: bold; margin-bottom: 6px; }
+        .info-address { font-size: 0.95em; color: #333; line-height: 1.5; background-color: #f8f9fa; padding: 8px; border-radius: 6px; margin-top: 5px; }
+        .info-contact { font-size: 0.9em; margin-top: 6px; }
+        .info-approx { display: inline-block; margin-top: 8px; font-size: 0.75em; background: #fff3e0; color: #d35400; padding: 3px 8px; border-radius: 10px; font-weight: bold; }
+
+
+        /* --- MODE D'EMPLOI ALTERNANCE --- */
+        .guide-container {
+            width: 100%; max-width: 1100px; margin-top: 30px; padding: 25px;
+            background-color: white; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+            box-sizing: border-box;
+        }
+        .guide-title {
+            color: #2c3e50; font-size: 1.5rem; font-weight: bold; margin-bottom: 15px;
+            text-align: center; border-bottom: 3px solid #e91e63; padding-bottom: 10px;
+        }
+        .guide-intro { color: #555; font-size: 1rem; margin-bottom: 20px; text-align: center; font-style: italic; }
+        .guide-container details {
+            margin-bottom: 10px; border: 1px solid #eee; border-radius: 8px;
+            overflow: hidden; background: #fdfdfd;
+        }
+        .guide-container summary {
+            cursor: pointer; padding: 14px 18px; font-weight: bold; color: white;
+            background: #2c3e50; border-left: 6px solid #e91e63; font-size: 1rem;
+            list-style: none;
+        }
+        .guide-container summary::-webkit-details-marker { display: none; }
+        .guide-container summary::after { content: " ▼"; font-size: 0.8em; float: right; }
+        .guide-container details[open] summary::after { content: " ▲"; }
+        .guide-container summary:hover { background: #34495e; }
+        .guide-body { padding: 15px 20px; font-size: 0.95rem; line-height: 1.6; color: #333; }
+        .guide-body table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin: 10px 0; }
+        .guide-body th { background: #eee; text-align: left; padding: 7px; }
+        .guide-body td { border-bottom: 1px solid #eee; padding: 7px; vertical-align: top; }
+        .guide-body ul, .guide-body ol { padding-left: 22px; margin: 8px 0; }
+        .guide-body li { margin-bottom: 5px; }
+        .script-box {
+            background: #fce4ec; border-left: 4px solid #e91e63; padding: 12px 15px;
+            border-radius: 6px; margin: 10px 0; font-style: italic; font-size: 0.92rem;
+        }
+        .tip-box {
+            background: #e8f6f3; border-left: 4px solid #16a085; padding: 12px 15px;
+            border-radius: 6px; margin: 10px 0; font-size: 0.92rem;
+        }
+        .guide-body .statut-badge {
+            display: inline-block; background: #e0e0e0; color: #333;
+            padding: 3px 9px; border-radius: 12px; font-size: 0.8rem; margin: 2px; font-weight: bold;
+        }
+        .loading-msg { text-align: center; color: #e67e22; margin-top: 15px; font-style: italic; font-weight: bold; }
+    </style>
 </head>
 <body>
-  <div id="header">
-    <h1>Cartographie des acteurs Commerce et Distribution — La Réunion</h1>
-    <p>308 points géolocalisé··s • 228 entreprises commerce • Outils pour la recherche d'alternance</p>
-  </div>
 
-  <div id="container">
-    <div id="sidebar">
-      <div id="stats">
-        <strong>Entreprises affich :</strong> <span id="count">0</span><br>
-        <strong>Cat :</strong> <span id="current-filter">Toutes</span>
-      </div>
+    <h1>🗺️ Carte Complète des Acteurs Formation, Logistique & Commerce - Réunion</h1>
 
-      <div class="filter-group">
-        <label for="category-filter">Caté·²orie</label>
-        <select id="category-filter">
-          <option value="all">Toutes les catégories</option>
-          <option value="commerce">Entreprises commerce (228)</option>
-          <option value="formation">Organismes de formation</option>
-          <option value="financeur">Financeurs (OPCO)</option>
-          <option value="institution">Institutions</option>
-          <option value="logistique">Logistique</option>
-        </select>
-      </div>
-
-      <div class="filter-group">
-        <label for="commune-filter">Commune</label>
-        <select id="commune-filter">
-          <option value="all">Toutes les communes</option>
-          <option value="Saint-Pierre">Saint-Pierre</option>
-          <option value="Saint-Louis">Saint-Louis</option>
-          <option value="Le Tampon">Le Tampon</option>
-          <option value="Entre-Deux">Entre-Deux</option>
-          <option value="Petite-Î·le">Petite-Î·le</option>
-        </select>
-      </div>
-
-      <div class="filter-group">
-        <label for="search-box">Recherche textuelle</label>
-        <input type="text" id="search-box" placeholder="Nom, secteur, activité...">
-      </div>
-
-      <div class="legend">
-        <strong>Lé·²gende</strong>
-        <div class="legend-item"><div class="legend-color" style="background:#27ae60;"></div>Entreprises commerce</div>
-        <div class="legend-item"><div class="legend-color" style="background:#2980b9;"></div>Organismes de formation</div>
-        <div class="legend-item"><div class="legend-color" style="background:#f39c12;"></div>Financeurs (OPCO)</div>
-        <div class="legend-item"><div class="legend-color" style="background:#7f8c8d;"></div>Institutions</div>
-        <div class="legend-item"><div class="legend-color" style="background:#8e44ad;"></div>Logistique</div>
-      </div>
-
-      <div id="content-section">
-        <h3>Recherche d'alternance — 6 étapes</h3>
-        <ul>
-          <li>Identifier les familles d'entreprises cibles</li>
-          <li>Constituer un fichier de prospection (carte + tableau)</li>
-          <li>Pré·²parer un argumentaire court et clair</li>
-          <li>Multiplier les canaux (té·²lé·²phone, déˆpot physique, LinkedIn)</li>
-          <li>Suivre rigoureusement chaque contact (statuts standardisé·²s)</li>
-          <li>Relancer systé·²matiquement</li>
-        </ul>
-        <h3>Secteurs à contacter</h3>
-        <table>
-          <tr><th>Secteur</th><th>Exemples</th></tr>
-          <tr><td>Grande distribution</td><td>Hypermarché·²s, supermarché·²s, supé·²rettes</td></tr>
-          <tr><td>Prê·ªt-à·²-porter</td><td>Boutiques, franchises, chaussures</td></tr>
-          <tr><td>É·quipement maison</td><td>Bricolage, meubles, déˊco</td></tr>
-          <tr><td>Té·²lé·²phonie & services</td><td>Orange, SFR, banques, assurances</td></tr>
-          <tr><td>Commerce spécialisé</td><td>Optique, parfumerie, sport</td></tr>
-          <tr><td>Grossistes</td><td>Alimentaire, matéˊriaux, fournitures</td></tr>
-        </table>
-      </div>
+    <div class="filter-container">
+        <button class="filter-btn btn-pilotage" onclick="filterMarkers('1. PILOTAGE', this)">1. PILOTAGE</button>
+        <button class="filter-btn btn-financeurs" onclick="filterMarkers('2. FINANCEURS (OPCO)', this)">2. FINANCEURS</button>
+        <button class="filter-btn btn-of" onclick="filterMarkers('3. CFA / OF (Logistique)', this)">3. OF / CFA</button>
+        <button class="filter-btn btn-public" onclick="filterMarkers('4. SERVICE PUBLIC', this)">4. SERVICE PUBLIC</button>
+        <button class="filter-btn btn-logistique" onclick="filterMarkers('5. LOGISTIQUE', this)">5. ORGA LOGISTIQUE</button>
+        <button class="filter-btn btn-entreprises" onclick="filterMarkers('6. ENTREPRISES LOGISTIQUES', this)">6. ENTREPRISES</button>
+        <button class="filter-btn btn-commerce" onclick="filterMarkers('7. COMMERCE (Alternance)', this)">7. COMMERCE</button>
+        <button class="filter-btn btn-all" onclick="showAll(this)">VOIR TOUT</button>
     </div>
 
+    <!-- Sous-filtres par famille (visibles quand la catégorie Commerce est active) -->
+    <div id="famille-container">
+        <button class="famille-btn active" data-famille="*" onclick="filterFamille('*', this)">Toutes les familles</button>
+        <button class="famille-btn" data-famille="Commerce / distribution" onclick="filterFamille('Commerce / distribution', this)">Grande distribution</button>
+        <button class="famille-btn" data-famille="Commerce / vente" onclick="filterFamille('Commerce / vente', this)">Commerce / Vente</button>
+        <button class="famille-btn" data-famille="Négoce / commerce spécialisé" onclick="filterFamille('Négoce / commerce spécialisé', this)">Négoce / Spécialisé</button>
+        <button class="famille-btn" data-famille="Cosmétiques / bijoux / accessoires" onclick="filterFamille('Cosmétiques / bijoux / accessoires', this)">Cosmétiques / Bijoux</button>
+        <button class="famille-btn" data-famille="Station-service" onclick="filterFamille('Station-service', this)">Stations-service</button>
+    </div>
+
+    <div id="counter"></div>
     <div id="map"></div>
-  </div>
+    <div id="loading" class="loading-msg">📍 Chargement des points sur la carte...</div>
 
-  <script>
-    // Données des entreprises (exemple réduit — à remplacer par les 308 points réels)
-    const entreprises = [
-      { nom: "E.Leclerc Saint-Pierre", categorie: "commerce", commune: "Saint-Pierre", lat: -21.339, lng: 55.478, secteur: "Grande distribution", contact: "contact@leclerc.re", alternance: true },
-      { nom: "LogiRun Transport", categorie: "logistique", commune: "Saint-Pierre", lat: -21.312, lng: 55.489, secteur: "Transport logistique", contact: "info@logirun.re", alternance: true },
-      { nom: "CFA Success Formation", categorie: "formation", commune: "Saint-Pierre", lat: -21.335, lng: 55.475, secteur: "Formation pro", contact: "contact@successformation.re", alternance: false },
-      { nom: "OPCO Mobilité·²s", categorie: "financeur", commune: "Saint-Denis", lat: -20.885, lng: 55.455, secteur: "Financeur", contact: "contact@opco-mobilites.fr", alternance: false },
-      { nom: "Pole Emploi Saint-Pierre", categorie: "institution", commune: "Saint-Pierre", lat: -21.336, lng: 55.476, secteur: "Service public", contact: "contact@pole-emploi.fr", alternance: false },
-    ];
+    <div class="podcast-container">
+        <div class="podcast-title">🎙️ Podcast : Découvrez le Secteur Logistique à La Réunion</div>
+        <div class="podcast-description">Écoutez notre épisode dédié aux opportunités dans la logistique réunionnaise</div>
+        <iframe data-testid="embed-iframe" style="border-radius:12px" src="https://open.spotify.com/embed/episode/6OL2ddhNa7EZalFxbyHXFU?utm_source=generator" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+    </div>
 
-    let map;
-    let markers = [];
-    let infoWindow;
 
-    function initMap() {
-      map = new google.maps.Map(document.getElementById('map'), {
-        center: { lat: -21.3, lng: 55.5 },
-        zoom: 10,
-        mapTypeId: 'roadmap'
-      });
+    <!-- MODE D'EMPLOI RECHERCHE D'ALTERNANCE -->
+    <div class="guide-container">
+        <div class="guide-title">🧭 Mode d'emploi : réussir sa recherche d'alternance</div>
+        <div class="guide-intro">Méthode en 6 étapes pour décrocher un contrat en commerce et vente — Sud de La Réunion</div>
 
-      infoWindow = new google.maps.InfoWindow();
+        <details>
+            <summary>1️⃣ Définir une cible précise</summary>
+            <div class="guide-body">
+                <p>Avant de contacter les entreprises, être capable de présenter clairement :</p>
+                <ul>
+                    <li>La <strong>formation préparée</strong> et le diplôme visé</li>
+                    <li>Le <strong>métier recherché</strong> : conseiller de vente, employé commercial, assistant manager, vendeur spécialisé...</li>
+                    <li>Le <strong>rythme d'alternance</strong> et la <strong>date de disponibilité</strong></li>
+                    <li>La <strong>zone de mobilité</strong></li>
+                    <li>Les <strong>compétences déjà acquises</strong> et ce que vous pouvez <strong>apporter à l'entreprise</strong></li>
+                </ul>
+                <div class="script-box">
+                    « Je prépare un titre professionnel de conseiller de vente. Je recherche une alternance à partir de septembre, avec un rythme de deux jours en formation et trois jours en entreprise. Je souhaite développer mes compétences en accueil client, mise en rayon, conseil et encaissement. »
+                </div>
+                <p><strong>Cibler plusieurs familles d'entreprises :</strong></p>
+                <table>
+                    <tr><th>Secteur</th><th>Entreprises à contacter</th></tr>
+                    <tr><td>Grande distribution</td><td>Hypermarchés, supermarchés, supérettes, magasins de proximité</td></tr>
+                    <tr><td>Prêt-à-porter</td><td>Boutiques indépendantes, franchises, magasins de chaussures</td></tr>
+                    <tr><td>Équipement de la maison</td><td>Bricolage, meubles, électroménager, décoration</td></tr>
+                    <tr><td>Téléphonie et services</td><td>Orange, SFR, boutiques spécialisées, banques, assurances</td></tr>
+                    <tr><td>Commerce spécialisé</td><td>Optique, parfumerie, sport, jouets, informatique</td></tr>
+                    <tr><td>Grossistes</td><td>Alimentaire, matériaux, fournitures professionnelles</td></tr>
+                </table>
+            </div>
+        </details>
 
-      document.getElementById('category-filter').addEventListener('change', applyFilters);
-      document.getElementById('commune-filter').addEventListener('change', applyFilters);
-      document.getElementById('search-box').addEventListener('input', applyFilters);
+        <details>
+            <summary>2️⃣ Exploiter la cartographie des entreprises</summary>
+            <div class="guide-body">
+                <p>La carte ci-dessus et le tableau des prospects deviennent un véritable <strong>fichier de prospection</strong>. Ajouter des colonnes de suivi :</p>
+                <ul>
+                    <li>Contact identifié / nom du responsable ou du manager</li>
+                    <li>Date du premier contact et canal utilisé</li>
+                    <li>Résultat de l'appel, date de relance, commentaire</li>
+                    <li>Prochaine action</li>
+                </ul>
+                <p><strong>Statuts standardisés :</strong></p>
+                <p>
+                    <span class="statut-badge">À contacter</span>
+                    <span class="statut-badge">Contact effectué</span>
+                    <span class="statut-badge">CV envoyé</span>
+                    <span class="statut-badge">Relance à prévoir</span>
+                    <span class="statut-badge">Entretien obtenu</span>
+                    <span class="statut-badge">En attente</span>
+                    <span class="statut-badge">Refus</span>
+                    <span class="statut-badge">Contrat signé ✅</span>
+                </p>
+                <div class="tip-box">💡 Commencer par les entreprises à fort potentiel : grandes surfaces, galeries commerciales, magasins avec plusieurs salariés, entreprises ayant déjà accueilli des alternants.</div>
+            </div>
+        </details>
 
-      applyFilters();
-    }
+        <details>
+            <summary>3️⃣ Utiliser plusieurs canaux</summary>
+            <div class="guide-body">
+                <p>Une part importante des recrutements en alternance se fait <strong>sans annonce publiée</strong> : la candidature spontanée est essentielle. La plateforme <a href="https://labonnealternance.apprentissage.beta.gouv.fr" target="_blank" rel="noopener"><strong>La bonne alternance</strong></a> identifie les entreprises à potentiel de recrutement.</p>
 
-    function getMarkerColor(categorie) {
-      const colors = {
-        commerce: '#27ae60',
-        formation: '#2980b9',
-        financeur: '#f39c12',
-        institution: '#7f8c8d',
-        logistique: '#8e44ad'
-      };
-      return colors[categorie] || '#7f8c8d';
-    }
+                <p><strong>📞 Téléphone</strong> — appel court, objectif : obtenir le bon interlocuteur.</p>
+                <div class="script-box">
+                    « Bonjour, je vous appelle dans le cadre d'une recherche d'alternance en commerce et vente. Pourriez-vous m'indiquer la personne qui s'occupe du recrutement ou le responsable du magasin ? Je souhaiterais lui transmettre une candidature ciblée. »
+                </div>
 
-    function createMarker(data) {
-      const color = getMarkerColor(data.categorie);
+                <p><strong>🚶 Dépôt physique</strong> — particulièrement pertinent pour le commerce :</p>
+                <ul>
+                    <li>Venir pendant une période calme, en tenue professionnelle</li>
+                    <li>Demander le responsable ou l'adjoint, CV imprimé en main</li>
+                    <li>Présentation de 30 secondes, puis demander quand relancer</li>
+                </ul>
+                <div class="tip-box">💡 Mieux vaut 10 dépôts ciblés et bien relancés que 50 CV sans suivi.</div>
 
-      const icon = {
-        path: google.maps.SymbolPath.CIRCLE,
-        scale: 7,
-        fillColor: color,
-        fillOpacity: 0.9,
-        strokeColor: '#ffffff',
-        strokeWeight: 2,
-        anchor: new google.maps.Point(6, 6)
-      };
+                <p><strong>✉️ E-mail</strong> — objet recommandé : <em>Candidature alternance – Conseiller de vente – [Nom Prénom]</em>, message court et personnalisé, CV en pièce jointe.</p>
 
-      const marker = new google.maps.Marker({
-        position: { lat: data.lat, lng: data.lng },
-        map: map,
-        icon: icon,
-        title: data.nom
-      });
+                <p><strong>💼 LinkedIn et réseau</strong> — contacter les responsables de magasin, directeurs de réseau, RH, anciens employeurs ou maîtres de stage, formateurs et anciens élèves. Message personnalisé, jamais une simple copie du CV.</p>
+            </div>
+        </details>
 
-      const content = `
-        <div style="font-size:13px; max-width:220px;">
-          <strong style="color:${color}; font-size:14px;">${data.nom}</strong><br>
-          <strong>Cat:</strong> ${data.categorie}<br>
-          <strong>Secteur:</strong> ${data.secteur}<br>
-          <strong>Commune:</strong> ${data.commune}<br>
-          <strong>Contact:</strong> ${data.contact}<br>
-          <strong>Alternance:</strong> ${data.alternance ? '✅ Oui' : '❌ Non'}
-        </div>
-      `;
+        <details>
+            <summary>4️⃣ Appliquer une cadence de prospection</summary>
+            <div class="guide-body">
+                <table>
+                    <tr><th>Action</th><th>Objectif hebdomadaire</th></tr>
+                    <tr><td>Entreprises ajoutées à la liste</td><td>20</td></tr>
+                    <tr><td>Appels téléphoniques</td><td>15 à 25</td></tr>
+                    <tr><td>E-mails personnalisés</td><td>15 à 20</td></tr>
+                    <tr><td>Dépôts physiques</td><td>5 à 10</td></tr>
+                    <tr><td>Relances</td><td>15</td></tr>
+                    <tr><td>Entretiens préparés</td><td>Tous les rendez-vous obtenus</td></tr>
+                </table>
+                <div class="tip-box">💡 Relancer environ <strong>5 à 7 jours</strong> après le premier contact, puis une dernière fois la semaine suivante. Combiner candidatures en ligne, contact direct, réseau et relances.</div>
+            </div>
+        </details>
 
-      marker.addListener('click', () => {
-        infoWindow.setContent(content);
-        infoWindow.open(map, marker);
-      });
+        <details>
+            <summary>5️⃣ Personnaliser le CV</summary>
+            <div class="guide-body">
+                <p>Adapter le CV au métier visé, même avec une expérience limitée. Pour le commerce, mettre en avant :</p>
+                <ul>
+                    <li>Accueil et orientation des clients / conseil et argumentation</li>
+                    <li>Mise en rayon et merchandising / encaissement</li>
+                    <li>Gestion des stocks / réception des marchandises</li>
+                    <li>Ponctualité, présentation, travail en équipe, outils numériques</li>
+                </ul>
+                <p><strong>Titre immédiatement compréhensible :</strong></p>
+                <div class="script-box">Candidat(e) en alternance – Conseiller(ère) de vente</div>
+                <p>❌ Éviter les titres vagues : « Recherche alternance », « Étudiant motivé ».</p>
+            </div>
+        </details>
 
-      return marker;
-    }
+        <details>
+            <summary>6️⃣ Préparer l'entretien</summary>
+            <div class="guide-body">
+                <p>Préparer des réponses à ces cinq questions :</p>
+                <ol>
+                    <li>Pourquoi avez-vous choisi cette formation ?</li>
+                    <li>Pourquoi souhaitez-vous travailler dans notre entreprise ?</li>
+                    <li>Que savez-vous de notre magasin ?</li>
+                    <li>Quelles sont vos qualités pour la vente ?</li>
+                    <li>Comment réagiriez-vous face à un client insatisfait ?</li>
+                </ol>
+                <div class="tip-box">💡 Préparer deux ou trois <strong>exemples concrets</strong>, même issus d'un stage, d'un job saisonnier, d'une activité associative ou d'un projet scolaire.</div>
+            </div>
+        </details>
 
-    function applyFilters() {
-      const catFilter = document.getElementById('category-filter').value;
-      const comFilter = document.getElementById('commune-filter').value;
-      const searchText = document.getElementById('search-box').value.toLowerCase();
+        <details>
+            <summary>🌋 Méthode recommandée pour le Sud de La Réunion</summary>
+            <div class="guide-body">
+                <ol>
+                    <li>Commencer par les <strong>zones commerciales de Saint-Pierre et du Tampon</strong> (utiliser le filtre « 7. COMMERCE » de la carte)</li>
+                    <li>Prospecter ensuite <strong>Saint-Joseph et Saint-Louis</strong></li>
+                    <li><strong>Regrouper les visites par zone géographique</strong> pour limiter les déplacements</li>
+                    <li><strong>Appeler le matin</strong> pour identifier le responsable</li>
+                    <li><strong>Déposer le CV en personne</strong> l'après-midi ou pendant les périodes creuses</li>
+                    <li>Relancer chaque entreprise dans le tableau de suivi</li>
+                    <li>Compléter avec <a href="https://labonnealternance.apprentissage.beta.gouv.fr" target="_blank" rel="noopener">La bonne alternance</a> pour les candidatures spontanées</li>
+                </ol>
+            </div>
+        </details>
+    </div>
 
-      markers.forEach(m => m.setMap(null));
-      markers = [];
+    <div class="btn-back-container">
+        <a href="index.html" class="btn-back">⬅️ RETOUR À LA LISTE DES ACTEURS</a>
+    </div>
 
-      let count = 0;
-      entreprises.forEach(data => {
-        const matchCat = (catFilter === 'all') || (data.categorie === catFilter);
-        const matchCom = (comFilter === 'all') || (data.commune === comFilter);
-        const matchSearch = !searchText || 
-          data.nom.toLowerCase().includes(searchText) || 
-          data.secteur.toLowerCase().includes(searchText);
+    <!-- Données pré-géocodées intégrées : AUCUN fichier externe, AUCUN géocodage à l'exécution -->
+    <script>
+// Données pré-géocodées — générées le 07/08/2026.
+// Acteurs formation/institutions : géocodage Nominatim (approx = centroïde commune, à vérifier).
+// Commerce : tableau_complet_prospects_commerce_sud_reunion_974.xlsx (points 'approx' dispersés autour du centroïde).
+const ACTEURS = [{"cat": "1. PILOTAGE", "titre": "DEETS Réunion", "adresse": "112 rue de la République, 97400 St-Denis, La Réunion", "couleur": "#2c3e50", "lat": -20.883659, "lng": 55.446164, "approx": false}, {"cat": "1. PILOTAGE", "titre": "Pôle Contrôle DEETS", "adresse": "12 Lot. Lemerle, 97400 St-Denis, La Réunion", "couleur": "#2c3e50", "lat": -20.8883, "lng": 55.456579, "approx": false}, {"cat": "1. PILOTAGE", "titre": "Région Réunion", "adresse": "Avenue René Cassin, Moufia, 97490 Sainte-Clotilde, La Réunion", "couleur": "#2c3e50", "lat": -21.1, "lng": 55.4847, "approx": true}, {"cat": "2. FINANCEURS (OPCO)", "titre": "OPCO Mobilités", "adresse": "7 Boulevard du Chaudron, 97490 Sainte-Clotilde, La Réunion", "couleur": "#e67e22", "lat": -21.1, "lng": 55.4847, "approx": true}, {"cat": "2. FINANCEURS (OPCO)", "titre": "OPCO EP", "adresse": "2 rue Galabé, 97424 Piton Saint-Leu, La Réunion", "couleur": "#e67e22", "lat": -21.217, "lng": 55.313, "approx": true}, {"cat": "2. FINANCEURS (OPCO)", "titre": "AKTO", "adresse": "5 rue André Lardy, 97438 Sainte-Marie, La Réunion", "couleur": "#e67e22", "lat": -20.894339, "lng": 55.532915, "approx": false}, {"cat": "2. FINANCEURS (OPCO)", "titre": "OPCO Atlas", "adresse": "5 rue André Lardy, 97438 Sainte-Marie, La Réunion", "couleur": "#e67e22", "lat": -20.894339, "lng": 55.532915, "approx": false}, {"cat": "2. FINANCEURS (OPCO)", "titre": "OPCO Santé", "adresse": "216 Boulevard Jean Jaurès, 97490 Sainte-Clotilde, La Réunion", "couleur": "#e67e22", "lat": -20.89584, "lng": 55.473311, "approx": false}, {"cat": "2. FINANCEURS (OPCO)", "titre": "OCAPIAT", "adresse": "24 rue de la Source, 97400 Saint-Denis, La Réunion", "couleur": "#e67e22", "lat": -20.888272, "lng": 55.449096, "approx": false}, {"cat": "2. FINANCEURS (OPCO)", "titre": "Opcommerce", "adresse": "14 rue de l'Est, 97400 Saint-Denis, La Réunion", "couleur": "#e67e22", "lat": -20.876278, "lng": 55.454916, "approx": false}, {"cat": "2. FINANCEURS (OPCO)", "titre": "Constructys", "adresse": "13 rue de la Boulangerie, 97420 Le Port, La Réunion", "couleur": "#e67e22", "lat": -20.9394, "lng": 55.2906, "approx": true}, {"cat": "2. FINANCEURS (OPCO)", "titre": "UNIFORMATION", "adresse": "42 rue Alexis de Villeneuve, 97400 Saint-Denis, La Réunion", "couleur": "#e67e22", "lat": -20.876863, "lng": 55.451192, "approx": false}, {"cat": "2. FINANCEURS (OPCO)", "titre": "AFDAS", "adresse": "23 rue Léopold Rambaud, 97490 Sainte-Clotilde, La Réunion", "couleur": "#e67e22", "lat": -20.886594, "lng": 55.486149, "approx": false}, {"cat": "2. FINANCEURS (OPCO)", "titre": "OPCO 2i", "adresse": "30 rue Léon de Lépervanche, 97420 Le Port, La Réunion", "couleur": "#e67e22", "lat": -20.936699, "lng": 55.291575, "approx": false}, {"cat": "3. CFA / OF (Logistique)", "titre": "SUCCESS FORMATION", "adresse": "22 allée de la piscine, 97410 Saint-Pierre, La Réunion", "couleur": "#27ae60", "lat": -21.330873, "lng": 55.470755, "approx": false, "logo": "logo_success.png"}, {"cat": "3. CFA / OF (Logistique)", "titre": "AFTRAL", "adresse": "89 rue Henri Cornu, 97460 Saint-Paul, La Réunion", "couleur": "#27ae60", "lat": -20.964083, "lng": 55.287175, "approx": false}, {"cat": "3. CFA / OF (Logistique)", "titre": "CCI Pôle Formation CAMPUS PRO", "adresse": "65 rue Père Lafosse, 97410 Saint-Pierre, La Réunion", "couleur": "#27ae60", "lat": -21.327779, "lng": 55.486053, "approx": false}, {"cat": "3. CFA / OF (Logistique)", "titre": "CCI Pôle Formation CIRFIM", "adresse": "31 Avenue Raymond Mondon, 97420 Le Port, La Réunion", "couleur": "#27ae60", "lat": -20.935104, "lng": 55.298778, "approx": false}, {"cat": "3. CFA / OF (Logistique)", "titre": "CEFORA", "adresse": "3 Avenue Théodore Drouhet, 97420 Le Port, La Réunion", "couleur": "#27ae60", "lat": -20.946552, "lng": 55.317144, "approx": false}, {"cat": "3. CFA / OF (Logistique)", "titre": "CFA CAMPUS RÉUNION", "adresse": "1 rue Francis Sautron, 97420 Le Port, La Réunion", "couleur": "#27ae60", "lat": -20.951251, "lng": 55.301311, "approx": false}, {"cat": "3. CFA / OF (Logistique)", "titre": "CFA-IROF", "adresse": "6 Impasse Georges Gilerot, 97410 Saint-Pierre, La Réunion", "couleur": "#27ae60", "lat": -21.3393, "lng": 55.4781, "approx": true}, {"cat": "4. SERVICE PUBLIC", "titre": "France Travail (Siège)", "adresse": "62 Boulevard du Chaudron, 97490 Sainte-Clotilde, La Réunion", "couleur": "#c0392b", "lat": -21.1, "lng": 55.4847, "approx": true}, {"cat": "4. SERVICE PUBLIC", "titre": "France Travail St-Pierre", "adresse": "40 rue François de Mahy, 97410 Saint-Pierre, La Réunion", "couleur": "#c0392b", "lat": -21.339402, "lng": 55.475747, "approx": false}, {"cat": "4. SERVICE PUBLIC", "titre": "MIO - Siège Sud", "adresse": "6 chemin Maxime Rivière, 97410 Saint-Pierre, La Réunion", "couleur": "#c0392b", "lat": -21.350389, "lng": 55.511363, "approx": false}, {"cat": "4. SERVICE PUBLIC", "titre": "MIO - Siège Nord", "adresse": "34 rue de la Source, 97400 Saint-Denis, La Réunion", "couleur": "#c0392b", "lat": -20.890426, "lng": 55.447921, "approx": false}, {"cat": "4. SERVICE PUBLIC", "titre": "Cap Emploi", "adresse": "40 rue François de Mahy, 97410 Saint-Pierre, La Réunion", "couleur": "#c0392b", "lat": -21.339402, "lng": 55.475747, "approx": false}, {"cat": "5. LOGISTIQUE", "titre": "TLF Réunion", "adresse": "Zone Portuaire, 97420 Le Port, La Réunion", "couleur": "#8e44ad", "lat": -20.9394, "lng": 55.2906, "approx": true}, {"cat": "5. LOGISTIQUE", "titre": "FNTR Réunion", "adresse": "Zone Industrielle No1, 97420 Le Port, La Réunion", "couleur": "#8e44ad", "lat": -20.929063, "lng": 55.292513, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Pôle Logistique Réunion (SOTRAM)", "adresse": "8 impasse Henri Madoré, 97427 L'Etang-Salé, La Réunion", "couleur": "#16a085", "lat": -21.264, "lng": 55.363, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Réunion Transit", "adresse": "Le Port, 97420, La Réunion", "couleur": "#16a085", "lat": -20.935458, "lng": 55.291676, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "TAMATRANS", "adresse": "Saint-Pierre, 97410, La Réunion", "couleur": "#16a085", "lat": -21.341298, "lng": 55.477617, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "TTRAM - Bureau Le Port", "adresse": "Boulevard des Mascareignes, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.933588, "lng": 55.308845, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "TTRAM - Aéroport", "adresse": "Aérogare Fret Roland Garros, 97438 Sainte-Marie, La Réunion", "couleur": "#16a085", "lat": -20.8969, "lng": 55.5497, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "COR - Siège", "adresse": "1 Enclos du Port, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.9394, "lng": 55.2906, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "COR - Site 2", "adresse": "Rue Pierre Brossolette, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.952897, "lng": 55.303285, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "CEVA Logistics - Siège", "adresse": "3 rue Gustave Eiffel, 97419 La Possession, La Réunion", "couleur": "#16a085", "lat": -20.93287, "lng": 55.329953, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "CEVA Logistics - Le Port Site 1", "adresse": "7 rue Charles Darwin, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.945597, "lng": 55.313769, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "CEVA Logistics - Le Port Site 2", "adresse": "Avenue du 20 Décembre 1848, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.937585, "lng": 55.298574, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "CEVA Logistics - Saint-Paul", "adresse": "99 rue Henri Cornu, 97460 Saint-Paul, La Réunion", "couleur": "#16a085", "lat": -20.964083, "lng": 55.287175, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Hypermarché Sainte-Clotilde", "adresse": "75 Rue du Karting, 97490 Sainte-Clotilde, La Réunion", "couleur": "#16a085", "lat": -21.1, "lng": 55.4847, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Hypermarché Sainte-Suzanne", "adresse": "Quartier Français, 97441 Sainte-Suzanne, La Réunion", "couleur": "#16a085", "lat": -20.93997, "lng": 55.635531, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Hypermarché Saint-Benoît", "adresse": "6 Chemin Goyaves, 97470 Saint-Benoît, La Réunion", "couleur": "#16a085", "lat": -21.035194, "lng": 55.704319, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Hypermarché Le Port", "adresse": "Rond-Point Sacré Coeur, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.9394, "lng": 55.2906, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Hypermarché Saint-Pierre Grand Large", "adresse": "Rue de la Poudrière, 97410 Saint-Pierre, La Réunion", "couleur": "#16a085", "lat": -21.336674, "lng": 55.457139, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Hypermarché Saint-Pierre Canabady", "adresse": "1 Avenue des Oceanites, 97410 Saint-Pierre, La Réunion", "couleur": "#16a085", "lat": -21.3393, "lng": 55.4781, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Market Saint-Louis", "adresse": "Saint-Louis, 97450, La Réunion", "couleur": "#16a085", "lat": -21.284012, "lng": 55.413596, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Market Le Tampon", "adresse": "5 rue Charles Baudelaire, 97430 Le Tampon, La Réunion", "couleur": "#16a085", "lat": -21.261455, "lng": 55.504289, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Market Saint-Denis Chatel", "adresse": "58 rue Jean Chatel, 97400 Saint-Denis, La Réunion", "couleur": "#16a085", "lat": -20.878386, "lng": 55.449806, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Market Le Port", "adresse": "5 rue du 14 Juillet 1789, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.9394, "lng": 55.2906, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Market Saint-Joseph", "adresse": "1 Rue Scholastique Malet, 97480 Saint-Joseph, La Réunion", "couleur": "#16a085", "lat": -21.3787, "lng": 55.6196, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Carrefour Market Saint-Gilles", "adresse": "94 avenue de Bourbon, 97434 Saint-Gilles, La Réunion", "couleur": "#16a085", "lat": -21.06326, "lng": 55.22275, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Mr.Bricolage Saint-Denis", "adresse": "19 rue Lislet Geoffroy, 97490 Sainte-Clotilde, La Réunion", "couleur": "#16a085", "lat": -21.1, "lng": 55.4847, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Mr.Bricolage Saint-Paul", "adresse": "7 rue du Kovil, 97460 Saint-Paul, La Réunion", "couleur": "#16a085", "lat": -20.986176, "lng": 55.292059, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Mr.Bricolage Saint-Pierre", "adresse": "ZAC Canabady, 97410 Saint-Pierre, La Réunion", "couleur": "#16a085", "lat": -21.326791, "lng": 55.4713, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Mr.Bricolage Sainte-Suzanne", "adresse": "4 avenue Gandhi, 97441 Sainte-Suzanne, La Réunion", "couleur": "#16a085", "lat": -20.929878, "lng": 55.633829, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc La Possession", "adresse": "Rue Sarda Garriga, 97419 La Possession, La Réunion", "couleur": "#16a085", "lat": -20.930377, "lng": 55.332683, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Le Port", "adresse": "Rue du 14 Juillet 1789, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.9394, "lng": 55.2906, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Le Tampon", "adresse": "Rue Hubert Delisle, 97430 Le Tampon, La Réunion", "couleur": "#16a085", "lat": -21.285294, "lng": 55.522381, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Le Tampon 400", "adresse": "Rue des Cardamomes, 97430 Le Tampon, La Réunion", "couleur": "#16a085", "lat": -21.2765, "lng": 55.5175, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Piton Saint-Leu", "adresse": "Rue du Moulin, 97424 Piton Saint-Leu, La Réunion", "couleur": "#16a085", "lat": -21.217725, "lng": 55.299494, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Plaine Des Cafres", "adresse": "97418 La Plaine Des Cafres, La Réunion", "couleur": "#16a085", "lat": -21.22267, "lng": 55.552502, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Ravine Des Cabris", "adresse": "2 Rue Pierre Blas, 97432 Ravine Des Cabris, La Réunion", "couleur": "#16a085", "lat": -21.281874, "lng": 55.475656, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Saint-Pierre", "adresse": "2 Chemin du Bassin Plat, 97410 Saint-Pierre, La Réunion", "couleur": "#16a085", "lat": -21.3393, "lng": 55.4781, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Saint-Benoît", "adresse": "Rue des Goyaves, 97470 Saint-Benoît, La Réunion", "couleur": "#16a085", "lat": -21.026125, "lng": 55.544617, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Saint-Benoît 2", "adresse": "4 Rue des Lilas, 97470 Saint-Benoît, La Réunion", "couleur": "#16a085", "lat": -21.051596, "lng": 55.710409, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Saint-Denis Butor", "adresse": "Rue de Monthyon, 97400 Saint-Denis, La Réunion", "couleur": "#16a085", "lat": -20.887249, "lng": 55.457433, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Saint-Joseph", "adresse": "1 Rue Achille Malet, 97480 Saint-Joseph, La Réunion", "couleur": "#16a085", "lat": -21.372406, "lng": 55.601529, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Saint-Joseph 2", "adresse": "Rue Amiral Lacaze, 97480 Saint-Joseph, La Réunion", "couleur": "#16a085", "lat": -21.380394, "lng": 55.617392, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Saint-Louis", "adresse": "Rue du Professeur Lapierre, 97450 Saint-Louis, La Réunion", "couleur": "#16a085", "lat": -21.286, "lng": 55.411, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "E.Leclerc Saint-Paul", "adresse": "Le Triangle Savannah, 97460 Saint-Paul, La Réunion", "couleur": "#16a085", "lat": -21.0096, "lng": 55.2707, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Système U Les Trois-Bassins", "adresse": "13 rue des Franciceas, 97426 Les Trois-Bassins, La Réunion", "couleur": "#16a085", "lat": -21.106607, "lng": 55.299855, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Système U Saint-Paul Eperon", "adresse": "25 rue d'Eden, 97460 Saint-Paul, La Réunion", "couleur": "#16a085", "lat": -21.042491, "lng": 55.266422, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Système U Saint-Paul Chaussée Royale", "adresse": "109 chaussée Royale, 97460 Saint-Paul, La Réunion", "couleur": "#16a085", "lat": -21.010634, "lng": 55.273547, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Système U L'Etang-Salé", "adresse": "22 rue du Père Van Berlo, 97427 L'Etang-Salé, La Réunion", "couleur": "#16a085", "lat": -21.264, "lng": 55.363, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Hyper U Le Tampon", "adresse": "9 rue d'Italie, 97430 Le Tampon, La Réunion", "couleur": "#16a085", "lat": -21.273436, "lng": 55.5086, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Système U Saint-Joseph", "adresse": "25 rue des Marsouins, 97480 Saint-Joseph, La Réunion", "couleur": "#16a085", "lat": -21.373637, "lng": 55.669622, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Système U Saint-André", "adresse": "200 rue du lycée, 97440 Saint-André, La Réunion", "couleur": "#16a085", "lat": -20.9633, "lng": 55.6503, "approx": true}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Système U Saint-Leu-Piton", "adresse": "149 CD 11, 97424 Piton Saint-Leu, La Réunion", "couleur": "#16a085", "lat": -21.216038, "lng": 55.307125, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "Auchan Saint-Louis", "adresse": "16 rue Lambert, 97450 Saint-Louis, La Réunion", "couleur": "#16a085", "lat": -21.295209, "lng": 55.398556, "approx": false}, {"cat": "6. ENTREPRISES LOGISTIQUES", "titre": "SNI Export", "adresse": "19 rue Charles Darwin, 97420 Le Port, La Réunion", "couleur": "#16a085", "lat": -20.945976, "lng": 55.320139, "approx": false}];
 
-        if (matchCat && matchCom && matchSearch) {
-          const marker = createMarker(data);
-          markers.push(marker);
-          count++;
+const COMMERCES = [{"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Carrefour Saint-Pierre / Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "02 62 70 09 09", "site": "https://www.carrefour-reunion.com/", "lat": -21.3332, "lng": 55.472, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Picard Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.334085, "lng": 55.47287, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Besson Chaussures", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.333052, "lng": 55.470185, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Boulanger Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.331935, "lng": 55.473771, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Adopt’ Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.335563, "lng": 55.471551, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Alain Afflelou Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.330936, "lng": 55.470454, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Bleu Cerise Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.333963, "lng": 55.475047, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Bonobo Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.334663, "lng": 55.468975, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Bouygues Telecom Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.330012, "lng": 55.47325, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Nespresso Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.336528, "lng": 55.473475, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Brice Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.331591, "lng": 55.46831, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "JouéClub Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.332009, "lng": 55.476077, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "E.Leclerc Ravine des Cabris", "commune": "Saint-Pierre", "adresse": "2 rue Pierre Blas, 97432 La Ravine des Cabris", "tel": "02 62 71 99 99", "site": "https://www.e.leclerc.re/index.php/page/magasin/2", "lat": -21.282501, "lng": 55.475307, "couleur": "#e91e63", "approx": false}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Carrefour St-Pierre Grand Large", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.336797, "lng": 55.469762, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "U Express Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.328974, "lng": 55.471003, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Naturalia Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.335783, "lng": 55.475943, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Asia Store Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.333797, "lng": 55.467052, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Centre commercial Casabona", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.32953, "lng": 55.475321, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Centrakor Casabona", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.338144, "lng": 55.472219, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Centre Commercial du Tampon 2", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.2765, "lng": 55.5175, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Bureau Vallée Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.3787, "lng": 55.6196, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Orange Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.379585, "lng": 55.62047, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Gémo Les Terrass", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.329591, "lng": 55.468145, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Les Halles de Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.378552, "lng": 55.617785, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Leclerc Express Distri Rive Gauche", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.333442, "lng": 55.477609, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Leader Price Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.377435, "lng": 55.621371, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Proxi Market St Jo", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.381063, "lng": 55.619151, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Bourbon Distribution", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.336638, "lng": 55.467576, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Mulit Cash", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.32775, "lng": 55.472788, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Mademoiselle K", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.33782, "lng": 55.475451, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Jumbo Score Saint-Louis", "commune": "Saint-Louis", "adresse": "Saint-Louis, La Réunion 974", "tel": "", "site": "", "lat": -21.285, "lng": 55.411, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Carrefour Market Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.277385, "lng": 55.51837, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Mr.Bricolage Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.276352, "lng": 55.515686, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Boutique Orange Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.275235, "lng": 55.51927, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Bureau Vallée Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.278863, "lng": 55.517051, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Bio Import Réunion", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.331936, "lng": 55.465972, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Le Potager de Xavier", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.330278, "lng": 55.477476, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Coopérative Agricole des Huiles Essentielles de Bourbon", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.338916, "lng": 55.470042, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Commerce de proximité Les Avirons", "commune": "Les Avirons", "adresse": "Les Avirons, La Réunion 974", "tel": "", "site": "", "lat": -21.2417, "lng": 55.3389, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Commerce de proximité Petite-Île", "commune": "Petite-Île", "adresse": "Petite-Île, La Réunion 974", "tel": "", "site": "", "lat": -21.3515, "lng": 55.5681, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / distribution", "titre": "Commerce de proximité Entre-Deux", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.327645, "lng": 55.469245, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Briant", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.335608, "lng": 55.478175, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Brioche Dorée", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.335348, "lng": 55.465585, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Bô M Store", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.32748, "lng": 55.475228, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Calzedonia", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.339556, "lng": 55.473798, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Carrefour Voyages", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.329586, "lng": 55.465967, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Celio", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.332051, "lng": 55.479182, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Charade", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.33865, "lng": 55.467468, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Cigusto", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.326227, "lng": 55.471381, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Claire’s", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.338022, "lng": 55.477594, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Conforama", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.333164, "lng": 55.46427, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Courir", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.328297, "lng": 55.477805, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Darjeeling", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.340566, "lng": 55.471266, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Devred", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.32723, "lng": 55.467137, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Éléphant Bleu", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.33456, "lng": 55.480016, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Etam Lingerie", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.337291, "lng": 55.465018, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Fancy Bijoux", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.3257, "lng": 55.474208, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Feu Vert", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.340202, "lng": 55.475856, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Franck Provost", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.330432, "lng": 55.463988, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Générale d’Optique", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.330166, "lng": 55.480005, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Histoire d’Or", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.340554, "lng": 55.468257, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Jeff de Bruges", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.325338, "lng": 55.4694, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "K.MYA", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.337405, "lng": 55.4797, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Kiabi", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.334962, "lng": 55.463183, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "KIKO Milano", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.326283, "lng": 55.477277, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Kit à Fumer", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.341704, "lng": 55.473136, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Krys", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.32759, "lng": 55.464927, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "La Boutique du Coiffeur", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.332884, "lng": 55.481373, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "La Casa de las Carcasas", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.339388, "lng": 55.465256, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Laverie Speed Queen", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.324312, "lng": 55.47249, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Le Club", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.340124, "lng": 55.478139, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Le Comptoir de Mathilde", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.331946, "lng": 55.462367, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Leonidas", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.328019, "lng": 55.480082, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Les Gourmands Disent", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.342182, "lng": 55.469779, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "LS Parfumerie", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.325112, "lng": 55.467083, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Maison Cent Vingt-Trois", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.336094, "lng": 55.48157, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Maison Costa", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.337119, "lng": 55.46277, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Mango", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.324433, "lng": 55.475996, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Marc Orian", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.34225, "lng": 55.475438, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "McDonald’s", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.328655, "lng": 55.462831, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Micromania", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.330764, "lng": 55.482134, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Miss Cookies Coffee", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.341434, "lng": 55.466251, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Mister Minit", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.323439, "lng": 55.470255, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Mondial Pare-Brise", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.339344, "lng": 55.480427, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Morgan", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.333977, "lng": 55.461254, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Nocibé", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.325813, "lng": 55.479413, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Only", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.343382, "lng": 55.47189, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Orange Smart Store", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.325571, "lng": 55.464647, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Pharmacie Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.334206, "lng": 55.483029, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Promod", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.33944, "lng": 55.463078, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Repair & Co", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.322917, "lng": 55.474067, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Salon Evolution", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.342141, "lng": 55.477971, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Sephora", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.330346, "lng": 55.461043, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "SFR", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.32838, "lng": 55.482214, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Syrenda", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.343244, "lng": 55.467938, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Trésor", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.323176, "lng": 55.467684, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Ultra Premium Direct", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.337905, "lng": 55.482516, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Undiz", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.336366, "lng": 55.460766, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Waffle Factory", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.32374, "lng": 55.478023, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Yves Rocher", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.344029, "lng": 55.474433, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Zafiroo Bijoux", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.326708, "lng": 55.462297, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Mr Bricolage Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.331874, "lng": 55.483932, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Decathlon Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.341734, "lng": 55.464119, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Norauto Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.321885, "lng": 55.471621, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Carglass Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.34135, "lng": 55.480533, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Intersport Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.332555, "lng": 55.45973, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "S2 Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.325915, "lng": 55.481567, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Ravate Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.344653, "lng": 55.470219, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Espace Maison Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.323583, "lng": 55.464971, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Cash Converters Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.335883, "lng": 55.484222, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Easy Cash Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.338942, "lng": 55.460985, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Jumbo Score Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.274236, "lng": 55.515955, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "E.Leclerc Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.277263, "lng": 55.520546, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Mr Bricolage Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.277963, "lng": 55.514476, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Intersport Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.273312, "lng": 55.51875, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Gémo Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.279828, "lng": 55.518974, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Ravate Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.274891, "lng": 55.513812, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Weldom Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.376436, "lng": 55.618053, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Ravate Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.379463, "lng": 55.622648, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Jumbo Score Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.380163, "lng": 55.616574, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "U Express Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.375512, "lng": 55.62085, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "U Express Saint-Louis", "commune": "Saint-Louis", "adresse": "Saint-Louis, La Réunion 974", "tel": "", "site": "", "lat": -21.285885, "lng": 55.41187, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Score Express Saint-Louis", "commune": "Saint-Louis", "adresse": "Saint-Louis, La Réunion 974", "tel": "", "site": "", "lat": -21.284852, "lng": 55.409186, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Ravate Saint-Louis", "commune": "Saint-Louis", "adresse": "Saint-Louis, La Réunion 974", "tel": "", "site": "", "lat": -21.283735, "lng": 55.41277, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Leader Price Saint-Louis", "commune": "Saint-Louis", "adresse": "Saint-Louis, La Réunion 974", "tel": "", "site": "", "lat": -21.287363, "lng": 55.410551, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Action Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.321978, "lng": 55.475979, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "La Foir’Fouille Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.344034, "lng": 55.477231, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "Darty Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.328479, "lng": 55.460227, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Commerce / vente", "titre": "But Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.329254, "lng": 55.484166, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Société Catelo", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.343818, "lng": 55.46586, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Société Locatex", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.32145, "lng": 55.468812, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Cirrus", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.339891, "lng": 55.482925, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Jemma", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.33515, "lng": 55.45903, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Mariamnes", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.323555, "lng": 55.480189, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Sobel", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.345522, "lng": 55.47296, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Ravate Professionnel Sud", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.324678, "lng": 55.462311, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Ravate Décoration Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.333388, "lng": 55.485387, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Sicalait magasin Sud", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.341522, "lng": 55.461947, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Société Industrielle des Mascareignes", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.320681, "lng": 55.473384, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Sofipêche", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.343348, "lng": 55.480095, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Exotica", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.330799, "lng": 55.458612, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "New Concept", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.326517, "lng": 55.483664, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "VE Dis", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.345522, "lng": 55.468229, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Hémisphère International", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.321692, "lng": 55.465818, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "CODISRE", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.337817, "lng": 55.48496, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "CFAO Motors Réunion Sud", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.337971, "lng": 55.459041, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "SOGECOM", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.321478, "lng": 55.478122, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Bourbon Bois", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.345748, "lng": 55.476003, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Gedimat Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.326438, "lng": 55.459898, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Point.P Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.330561, "lng": 55.485885, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "CEDEO Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.343926, "lng": 55.463641, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Rexel Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.319977, "lng": 55.470379, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "PUM Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.341965, "lng": 55.482828, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Prolians Réunion Sud", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.333551, "lng": 55.457602, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Quincaillerie du Sud", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.323844, "lng": 55.482404, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Informatique 974 Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.346698, "lng": 55.47111, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "CazaVape Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.322646, "lng": 55.462832, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Destock 974", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.335222, "lng": 55.48647, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Sucrerie du Gol", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.340843, "lng": 55.459817, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Boulangerie Yong", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.319848, "lng": 55.475454, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Saveurs du Sud", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.345265, "lng": 55.479163, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Leader Price Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.275309, "lng": 55.521575, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Super U Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.280097, "lng": 55.515263, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Espace Maison Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.272274, "lng": 55.516503, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "La Foir’Fouille Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.279083, "lng": 55.521442, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Cash Converters Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.277097, "lng": 55.512554, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Easy Cash Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.27283, "lng": 55.52082, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Informatique Services Réunion", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.328794, "lng": 55.457916, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Point.P Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.281444, "lng": 55.517719, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Gedimat Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.272891, "lng": 55.513646, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Weldom Le Tampon", "commune": "Le Tampon", "adresse": "Le Tampon, La Réunion 974", "tel": "", "site": "", "lat": -21.276742, "lng": 55.523107, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Bricorama Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.382028, "lng": 55.621075, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Mr.Bricolage Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.377091, "lng": 55.615909, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Intersport Saint-Joseph", "commune": "Saint-Joseph", "adresse": "Saint-Joseph, La Réunion 974", "tel": "", "site": "", "lat": -21.377509, "lng": 55.623678, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "U Express Les Avirons", "commune": "Les Avirons", "adresse": "Les Avirons, La Réunion 974", "tel": "", "site": "", "lat": -21.242585, "lng": 55.33977, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Proxi Market Petite-Île", "commune": "Petite-Île", "adresse": "Petite-Île, La Réunion 974", "tel": "", "site": "", "lat": -21.352385, "lng": 55.56897, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Épicerie Entre-Deux", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.327566, "lng": 55.485631, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Négoce / commerce spécialisé", "titre": "Marché couvert de Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.345979, "lng": 55.466012, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Bd Bank", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "02 62 54 77 43", "site": "https://www.srpp.re/nos-stations/votre-reseau-vito.html", "lat": -21.319961, "lng": 55.467131, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Casernes", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.339923, "lng": 55.485239, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Pierrefonds", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.336585, "lng": 55.457309, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Terre Rouge", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.321418, "lng": 55.480408, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Étang-Salé", "commune": "L’Étang-Salé", "adresse": "L’Étang-Salé, La Réunion 974", "tel": "", "site": "", "lat": -21.2672, "lng": 55.345, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Petite-Île", "commune": "Petite-Île", "adresse": "Petite-Île, La Réunion 974", "tel": "", "site": "", "lat": -21.351352, "lng": 55.566285, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Carosse", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.347228, "lng": 55.474353, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Bel Air", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.324305, "lng": 55.460049, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "ViTO Le Gol", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.332236, "lng": 55.487317, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "TotalEnergies Saint-Louis", "commune": "Saint-Louis", "adresse": "Saint-Louis, La Réunion 974", "tel": "", "site": "", "lat": -21.282736, "lng": 55.409454, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "TotalEnergies Saint-Pierre Centre-ville", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.343584, "lng": 55.461368, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "TotalEnergies Saint-Pierre ZAC Bank", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.318803, "lng": 55.472311, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "TotalEnergies Ravine-des-Cabris", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.344049, "lng": 55.482247, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "Station Engen Mon Caprice", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.331642, "lng": 55.456524, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "Station Engen Ravine des Cabris", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.324582, "lng": 55.484584, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "Station Engen Ravine Blanche", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.347521, "lng": 55.46896, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "Station Shell Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.320685, "lng": 55.463828, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "Tamoil Casernes", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.3373, "lng": 55.487152, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Station-service", "titre": "Esso Sud Pierrefonds", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.339732, "lng": 55.457807, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "GEM Atelier Bijoux", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.319408, "lng": 55.477748, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Julien d’Orcel Saint-Pierre", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.347032, "lng": 55.477782, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Le Monde des Perles", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.326618, "lng": 55.457659, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Perle des Îles", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.329017, "lng": 55.487397, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Balabossté", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.346014, "lng": 55.463653, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Histoire d’Or Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.318453, "lng": 55.468853, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Marc Orian Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.342122, "lng": 55.485057, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Trésor Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.334842, "lng": 55.455851, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Zafiroo Bijoux Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.321793, "lng": 55.482751, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Nocibé Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.348423, "lng": 55.472346, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Sephora Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.322158, "lng": 55.460671, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Yves Rocher Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.334216, "lng": 55.488411, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "KIKO Milano Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.342806, "lng": 55.459122, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "La Boutique du Coiffeur Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.317968, "lng": 55.474537, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Avril Cosmétique – point de vente", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.346067, "lng": 55.481203, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Soin de Toi", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.329492, "lng": 55.455835, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Bamboo Store", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.325741, "lng": 55.486653, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "L’Atelier de Maon", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.347963, "lng": 55.466588, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Original Shop Concept Store", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.318867, "lng": 55.465265, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "MagiCork", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.339549, "lng": 55.487406, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "All Pearls", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.338226, "lng": 55.455989, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Sunny Swell", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.31938, "lng": 55.480185, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Boutique Charade", "commune": "Saint-Pierre", "adresse": "Saint-Pierre, La Réunion 974", "tel": "", "site": "", "lat": -21.348585, "lng": 55.475998, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Calzedonia Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.324346, "lng": 55.457855, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Darjeeling Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.330822, "lng": 55.488899, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Etam Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.345622, "lng": 55.461233, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Mango Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.317221, "lng": 55.470928, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Promod Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.344339, "lng": 55.484413, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Undiz Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.332795, "lng": 55.454721, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "La Casa de las Carcasas Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.322597, "lng": 55.48507, "couleur": "#e91e63", "approx": true}, {"cat": "7. COMMERCE (Alternance)", "famille": "Cosmétiques / bijoux / accessoires", "titre": "Claire’s Grand Sud", "commune": "Saint-Pierre", "adresse": "CC Grand Sud, ZAC Canabady, 1 avenue des Océanites, 97410 Saint-Pierre", "tel": "", "site": "", "lat": -21.349286, "lng": 55.470046, "couleur": "#e91e63", "approx": true}];
+
+
+        let map;
+        let markers = [];
+        let openInfoWindow = null;
+        let currentCategory = "*";   // "*" = tout
+        let currentFamille = "*";
+
+        const COMMERCE_CAT = "7. COMMERCE (Alternance)";
+
+        // Erreur d'authentification de la clé Google Maps → message visible
+        window.gm_authFailure = function() {
+            showError("Clé API Google Maps refusée (restriction de domaine ou facturation). Vérifier la console Google Cloud.");
+        };
+
+        function showError(msg) {
+            const el = document.getElementById('loading');
+            el.style.color = '#c0392b';
+            el.textContent = '❌ ' + msg;
         }
-      });
 
-      document.getElementById('count').textContent = count;
-      const catLabel = document.getElementById('category-filter').options[document.getElementById('category-filter').selectedIndex].text;
-      document.getElementById('current-filter').textContent = catLabel;
-    }
+        function initMap() {
+            if (typeof ACTEURS === 'undefined' || typeof COMMERCES === 'undefined') {
+                showError("Données introuvables (ACTEURS/COMMERCES non définis).");
+                return;
+            }
+            map = new google.maps.Map(document.getElementById("map"), {
+                zoom: 10,
+                center: { lat: -21.1151, lng: 55.5364 },
+                mapTypeControl: false,
+                streetViewControl: false
+            });
 
-    google.maps.event.addDomListener(window, 'load', initMap);
-  </script>
+            // Fusion des deux jeux de données pré-géocodés
+            const allPoints = ACTEURS.concat(COMMERCES);
+            addMarkersProgressively(allPoints, 0);
+        }
+
+        // === AFFICHAGE PROGRESSIF ===
+        // Les marqueurs sont créés par lots de 12 toutes les 60 ms :
+        // la carte reste fluide, aucun blocage du navigateur, aucun quota de géocodage.
+        function addMarkersProgressively(points, index) {
+            const BATCH = 12;
+            const end = Math.min(index + BATCH, points.length);
+
+            for (let i = index; i < end; i++) {
+                createMarker(points[i]);
+            }
+            updateCounter(end, points.length);
+
+            if (end < points.length) {
+                setTimeout(() => addMarkersProgressively(points, end), 60);
+            } else {
+                document.getElementById('loading').style.display = 'none';
+                console.log("✅ " + markers.length + " marqueurs affichés.");
+            }
+        }
+
+        function createMarker(p) {
+            const marker = new google.maps.Marker({
+                map: map,
+                position: { lat: p.lat, lng: p.lng },
+                title: p.titre,
+                animation: google.maps.Animation.DROP,
+                icon: {
+                    path: google.maps.SymbolPath.CIRCLE,
+                    scale: p.cat === COMMERCE_CAT ? 6 : 7,
+                    fillColor: p.couleur,
+                    fillOpacity: 1,
+                    strokeWeight: 2,
+                    strokeColor: "#ffffff"
+                }
+            });
+            marker.category = p.cat;
+            marker.famille = p.famille || null;
+
+            const logoHtml = p.logo ? `<img src="${p.logo}" class="info-logo" alt="Logo">` : '';
+            const familleHtml = p.famille ? `<div class="info-famille">🏷️ ${p.famille}</div>` : '';
+            let contactHtml = '';
+            if (p.tel)  contactHtml += `<div class="info-contact">📞 ${p.tel}</div>`;
+            if (p.site) contactHtml += `<div class="info-contact">🔗 <a href="${p.site}" target="_blank" rel="noopener">Site web</a></div>`;
+            const approxHtml = p.approx ? `<span class="info-approx">⚠️ Position approximative — adresse à vérifier</span>` : '';
+
+            const content = `
+                <div class="info-window" style="border-left:6px solid ${p.couleur}">
+                    ${logoHtml}
+                    <div class="info-category" style="color:${p.couleur}">${p.cat}</div>
+                    <div class="info-title">${p.titre}</div>
+                    ${familleHtml}
+                    <div class="info-address">📍 ${p.adresse}${p.commune ? ' — ' + p.commune : ''}</div>
+                    ${contactHtml}
+                    ${approxHtml}
+                </div>`;
+
+            marker.addListener("click", () => {
+                if (openInfoWindow) openInfoWindow.close();
+                openInfoWindow = new google.maps.InfoWindow({ content: content });
+                openInfoWindow.open(map, marker);
+            });
+
+            marker.setVisible(isVisible(marker));
+            markers.push(marker);
+        }
+
+        // === LOGIQUE DE FILTRAGE ===
+        function isVisible(marker) {
+            if (currentCategory !== "*" && marker.category !== currentCategory) return false;
+            if (marker.category === COMMERCE_CAT && currentFamille !== "*" && marker.famille !== currentFamille) return false;
+            return true;
+        }
+
+        function applyFilters() {
+            let visible = 0;
+            markers.forEach(m => {
+                const v = isVisible(m);
+                m.setVisible(v);
+                if (v) visible++;
+            });
+            updateCounter(visible, markers.length);
+        }
+
+        function filterMarkers(category, btn) {
+            currentCategory = category;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.add('inactive'));
+            btn.classList.remove('inactive');
+
+            // Sous-filtres familles uniquement pour le commerce
+            const fc = document.getElementById('famille-container');
+            if (category === COMMERCE_CAT) {
+                fc.classList.add('visible');
+            } else {
+                fc.classList.remove('visible');
+                currentFamille = "*";
+                resetFamilleButtons();
+            }
+            applyFilters();
+        }
+
+        function filterFamille(famille, btn) {
+            currentFamille = famille;
+            document.querySelectorAll('.famille-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            applyFilters();
+        }
+
+        function resetFamilleButtons() {
+            document.querySelectorAll('.famille-btn').forEach(b => b.classList.remove('active'));
+            const all = document.querySelector('.famille-btn[data-famille="*"]');
+            if (all) all.classList.add('active');
+        }
+
+        function showAll(btn) {
+            currentCategory = "*";
+            currentFamille = "*";
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('inactive'));
+            document.getElementById('famille-container').classList.remove('visible');
+            resetFamilleButtons();
+            applyFilters();
+        }
+
+        function updateCounter(visible, total) {
+            document.getElementById('counter').textContent = visible + " / " + total + " points affichés";
+        }
+    </script>
+
+    <script>
+        setTimeout(function() {
+            if (!map) showError("L'API Google Maps ne s'est pas chargée. Causes possibles : clé API invalide/restreinte, bloqueur de publicité, ou pas de connexion.");
+        }, 8000);
+    </script>
+
+    <script async defer
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyCGycULvGevoQwH2rvktKN0uwSvMInq3ec&callback=initMap">
+    </script>
+
 </body>
 </html>
