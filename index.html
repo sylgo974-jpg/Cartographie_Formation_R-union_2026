@@ -1,727 +1,221 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cartographie des acteurs de la Formation professionnelle - La Réunion 2026</title>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-
-    <style>
-        /* --- STYLE GLOBAL --- */
-        :root {
-            --primary: #2c3e50;
-            --accent: #e67e22;
-            --bg: #B5CDF5;
-            --text: #333;
-            --white: #ffffff;
-            --pdf-btn: #e74c3c; /* Rouge pour le PDF */
-        }
-        body {
-            font-family: 'Segoe UI', sans-serif;
-            background-color: var(--bg);
-            color: var(--text);
-            margin: 0;
-            padding: 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        /* HEADER DESIGN */
-        header {
-            position: relative;
-            width: 100%;
-            max-width: 800px;
-            margin-bottom: 30px;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
-            border: 4px solid white;
-            background-image: url('pont.head.jpg');
-            background-size: cover;
-            background-position: center;
-            color: white;
-            text-align: center;
-            padding: 60px 20px;
-        }
-
-        header::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0, 0, 0, 0.4);
-            z-index: 1;
-        }
-
-        .header-content { position: relative; z-index: 2; }
-
-        h1 {
-            color: #ffffff; margin: 0 0 10px 0; font-size: 1.8rem;
-            text-shadow: 2px 2px 4px rgba(0,0,0,0.8); line-height: 1.3;
-        }
-
-        .subtitle {
-            color: #f1f1f1; font-size: 1.1rem; font-weight: bold;
-            text-transform: uppercase; letter-spacing: 1px;
-            background: rgba(230, 126, 34, 0.9);
-            display: inline-block; padding: 5px 15px; border-radius: 20px;
-            margin-top: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-        }
-
-        /* BOUTON CARTE (Rond & Turquoise) */
-        .map-btn-container { text-align: center; margin-top: 25px; }
-
-        .btn-map-access {
-            display: inline-flex; justify-content: center; align-items: center;
-            background: linear-gradient(135deg, #1abc9c, #16a085);
-            color: white; width: 80px; height: 80px; border-radius: 50%;
-            font-size: 2rem; text-decoration: none;
-            box-shadow: 0 5px 15px rgba(26, 188, 156, 0.4);
-            border: 4px solid white; transition: all 0.3s ease;
-        }
-
-        .btn-map-access:hover {
-            transform: scale(1.1) rotate(10deg);
-            box-shadow: 0 8px 20px rgba(26, 188, 156, 0.6);
-            background: linear-gradient(135deg, #2ecc71, #27ae60);
-        }
-
-        /* STYLE DU BOUTON PDF */
-        .btn-pdf {
-            float: right; /* Place le bouton à droite */
-            background-color: var(--pdf-btn);
-            color: white;
-            border: none;
-            padding: 8px 15px;
-            border-radius: 5px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-weight: bold;
-            display: flex;
-            align-items: center;
-            gap: 5px;
-            margin-bottom: 15px;
-            transition: background 0.2s;
-        }
-        .btn-pdf:hover { background-color: #c0392b; }
-
-        /* ARBRE & BRANCHES */
-        .tree-wrapper { width: 100%; max-width: 700px; display: flex; flex-direction: column; gap: 0; }
-
-        .branch-node {
-            background: var(--white); border-radius: 8px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            overflow: hidden; margin-bottom: 0; position: relative; z-index: 2;
-        }
-
-        .branch-header {
-            background: var(--primary); color: var(--white); padding: 15px 20px;
-            cursor: pointer; display: flex; justify-content: space-between;
-            align-items: center; border-left: 6px solid var(--accent);
-        }
-        .branch-header:hover { background: #34495e; }
-        .branch-header h2 { margin: 0; font-size: 1.1rem; text-transform: uppercase; }
-
-        .branch-content {
-            display: none; padding: 20px; background: var(--white); border-top: 1px solid #eee;
-        }
-        .branch-content.open { display: block; }
-
-        .connector { width: 8px; height: 25px; background: var(--accent); margin: 0 auto; z-index: 1; }
-
-        /* ELEMENTS DE CONTENU */
-        .info-block { margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
-        .info-block:last-child { border-bottom: none; }
-        .block-title { color: var(--accent); font-weight: bold; margin-bottom: 10px; display: block; }
-
-        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 10px; }
-        th { background: #eee; text-align: left; padding: 6px; }
-        td { border-bottom: 1px solid #eee; padding: 6px; vertical-align: top; }
-
-        ul, ol { padding-left: 20px; margin: 0 0 10px 0; }
-        li { margin-bottom: 5px; line-height: 1.4; }
-
-        .btn-link {
-            display: inline-block; background: var(--accent); color: white;
-            padding: 8px 15px; text-decoration: none; border-radius: 4px;
-            font-size: 0.9rem; margin-top: 5px; text-align: center;
-        }
-
-        .scroll-list { max-height: 300px; overflow-y: auto; background: #fafafa; padding: 10px; border: 1px solid #ddd; font-size: 0.85rem; }
-        .badge { display: inline-block; background: #e0e0e0; color: #333; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; margin: 2px; }
-
-        .opco-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        @media (max-width: 400px) { .opco-grid { grid-template-columns: 1fr; } }
-        .opco-item { border: 1px solid #eee; padding: 8px; font-size: 0.85rem; border-radius: 4px; }
-        .opco-item strong { color: var(--primary); display: block; margin-bottom: 3px; }
-        .opco-secteur { color: #666; font-size: 0.8rem; display: block; margin-bottom: 5px; min-height: 30px;}
-        .opco-tel { font-weight: bold; color: var(--accent); }
-
-        /* =========================
-           ✅ FIX EXPORT PDF (stable)
-        ========================== */
-        .pdf-export{
-            background: #fff;
-            color: #333;
-            padding: 14px;
-            border-radius: 8px;
-        }
-        /* évite les coupures moches */
-        .pdf-export .info-block,
-        .pdf-export table,
-        .pdf-export tr,
-        .pdf-export td,
-        .pdf-export ul,
-        .pdf-export ol,
-        .pdf-export li,
-        .pdf-export .opco-item,
-        .pdf-export .scroll-list{
-            break-inside: avoid;
-            page-break-inside: avoid;
-        }
-        /* optionnel : pendant export, retirer ombres */
-        body.is-exporting .branch-node{
-            box-shadow: none !important;
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cartographie des acteurs Commerce et Distribution — La Réunion</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; }
+    #header { background: #2c3e50; color: white; padding: 1rem 2rem; }
+    #header h1 { font-size: 1.5rem; margin-bottom: 0.5rem; }
+    #header p { font-size: 0.9rem; opacity: 0.9; }
+    #container { display: flex; height: calc(100vh - 80px); }
+    #sidebar { width: 350px; background: #f8f9fa; border-right: 1px solid #ddd; overflow-y: auto; padding: 1rem; }
+    #map { flex: 1; }
+    .filter-group { margin-bottom: 1rem; }
+    .filter-group label { display: block; font-weight: bold; margin-bottom: 0.3rem; font-size: 0.85rem; color: #555; }
+    .filter-group select, .filter-group input { width: 100%; padding: 0.4rem; border: 1px solid #ccc; border-radius: 4px; font-size: 0.9rem; }
+    #stats { background: white; padding: 0.8rem; border-radius: 6px; margin-bottom: 1rem; font-size: 0.85rem; }
+    #stats strong { color: #2c3e50; }
+    .legend { background: white; padding: 0.8rem; border-radius: 6px; font-size: 0.8rem; }
+    .legend-item { display: flex; align-items: center; margin-bottom: 0.4rem; }
+    .legend-color { width: 14px; height: 14px; border-radius: 3px; margin-right: 8px; }
+    #content-section { background: white; padding: 1rem; margin-top: 1rem; border-radius: 6px; font-size: 0.85rem; line-height: 1.5; }
+    #content-section h3 { font-size: 1rem; color: #2c3e50; margin-bottom: 0.5rem; }
+    #content-section ul { margin-left: 1.2rem; margin-bottom: 0.8rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 0.5rem; }
+    table th, table td { border: 1px solid #ddd; padding: 0.4rem; text-align: left; }
+    table th { background: #f1f1f1; }
+  </style>
+  <script src="https://maps.googleapis.com/maps/api/js?key=YOUR_GOOGLE_MAPS_API_KEY"></script>
 </head>
 <body>
+  <div id="header">
+    <h1>Cartographie des acteurs Commerce et Distribution — La Réunion</h1>
+    <p>308 points géolocalisé··s • 228 entreprises commerce • Outils pour la recherche d'alternance</p>
+  </div>
 
-<header>
-    <div class="header-content">
-        <h1>🗺️ Cartographie des acteurs<br>de la Formation Professionnelle Réunion🌋</h1>
-        <div class="subtitle">Annuaire Acteurs & Ressources 2026</div>
+  <div id="container">
+    <div id="sidebar">
+      <div id="stats">
+        <strong>Entreprises affich :</strong> <span id="count">0</span><br>
+        <strong>Cat :</strong> <span id="current-filter">Toutes</span>
+      </div>
 
-        <div class="map-btn-container">
-            <a href="carte.html" class="btn-map-access" title="Voir la carte interactive">
-                🗺️
-            </a>
-            <div style="margin-top:5px; font-size:0.9rem; color:white; font-weight:bold;">Voir la Carte</div>
-        </div>
-    </div>
-</header>
+      <div class="filter-group">
+        <label for="category-filter">Caté·²orie</label>
+        <select id="category-filter">
+          <option value="all">Toutes les catégories</option>
+          <option value="commerce">Entreprises commerce (228)</option>
+          <option value="formation">Organismes de formation</option>
+          <option value="financeur">Financeurs (OPCO)</option>
+          <option value="institution">Institutions</option>
+          <option value="logistique">Logistique</option>
+        </select>
+      </div>
 
-<div class="tree-wrapper">
+      <div class="filter-group">
+        <label for="commune-filter">Commune</label>
+        <select id="commune-filter">
+          <option value="all">Toutes les communes</option>
+          <option value="Saint-Pierre">Saint-Pierre</option>
+          <option value="Saint-Louis">Saint-Louis</option>
+          <option value="Le Tampon">Le Tampon</option>
+          <option value="Entre-Deux">Entre-Deux</option>
+          <option value="Petite-Î·le">Petite-Î·le</option>
+        </select>
+      </div>
 
-    <div class="branch-node">
-        <div class="branch-header" onclick="toggleBranch(1)">
-            <h2>1. Pilotage & Contrôle</h2>
-            <span>▼</span>
-        </div>
+      <div class="filter-group">
+        <label for="search-box">Recherche textuelle</label>
+        <input type="text" id="search-box" placeholder="Nom, secteur, activité...">
+      </div>
 
-        <div id="content-1" class="branch-content">
-            <!-- ✅ Exporte export-1 (pas content-1) -->
-            <button class="btn-pdf" onclick="generatePDF('export-1', '1_Pilotage_Controle.pdf')" data-html2canvas-ignore="true">
-                📄 Enregistrer en PDF
-            </button>
+      <div class="legend">
+        <strong>Lé·²gende</strong>
+        <div class="legend-item"><div class="legend-color" style="background:#27ae60;"></div>Entreprises commerce</div>
+        <div class="legend-item"><div class="legend-color" style="background:#2980b9;"></div>Organismes de formation</div>
+        <div class="legend-item"><div class="legend-color" style="background:#f39c12;"></div>Financeurs (OPCO)</div>
+        <div class="legend-item"><div class="legend-color" style="background:#7f8c8d;"></div>Institutions</div>
+        <div class="legend-item"><div class="legend-color" style="background:#8e44ad;"></div>Logistique</div>
+      </div>
 
-            <div id="export-1" class="pdf-export">
-                <div class="info-block">
-                    <span class="block-title">DEETS Réunion (État)</span>
-                    <table>
-                        <tr><td>Siège</td><td>112 rue de la République, St-Denis</td></tr>
-                        <tr><td>Tél</td><td>02 62 94 07 07</td></tr>
-                        <tr><td>Contrôle</td><td>12 Lot. Lemerle, St-Denis | 02 62 90 21 41</td></tr>
-                    </table>
-                </div>
-                <div class="info-block">
-                    <span class="block-title">Région Réunion</span>
-                    <ul>
-                        <li><strong>Rôle :</strong> Autorité Compétente FP, Apprentissage.</li>
-                        <li><strong>Site :</strong> <a href="https://www.regionreunion.com" target="_blank">regionreunion.com</a></li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="connector"></div>
-
-    <div class="branch-node">
-        <div class="branch-header" onclick="toggleBranch(2)">
-            <h2>2. Financeurs (OPCO)</h2>
-            <span id="icon-2">▼</span>
-        </div>
-
-        <div id="content-2" class="branch-content">
-            <button class="btn-pdf" onclick="generatePDF('export-2', '2_Financeurs_OPCO.pdf')" data-html2canvas-ignore="true">
-                📄 Enregistrer en PDF
-            </button>
-
-            <div id="export-2" class="pdf-export">
-                <p>Les 11 OPCO par branches (Apprentissage, PDC) :</p>
-                <div class="opco-grid">
-                    <div class="opco-item">
-                        <strong>OPCO Mobilités</strong>
-                        <span class="opco-secteur">Transports, logistique</span>
-                        <span class="opco-tel">📍 Centre d'Affaires Triton, 7 Bd du Chaudron, 97490 Ste-Clotilde</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>OPCO EP</strong>
-                        <span class="opco-secteur">Artisanat, proximité</span>
-                        <span class="opco-tel">📍 2 rue Galabé, Zac Portail, 97424 Piton St-Leu</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>AKTO</strong>
-                        <span class="opco-secteur">Services, intérim, OF</span>
-                        <span class="opco-tel">📍 5 rue André Lardy, Bât C, 97438 Ste-Marie</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>OPCO Atlas</strong>
-                        <span class="opco-secteur">Banque, numérique</span>
-                        <span class="opco-tel">📍 Délégué AKTO - 5 rue André Lardy, 97438 Ste-Marie</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>OPCO Santé</strong>
-                        <span class="opco-secteur">Médico-social</span>
-                        <span class="opco-tel">📍 7 Bd du Chaudron, Imm. Triton, 97490 Ste-Clotilde</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>OCAPIAT</strong>
-                        <span class="opco-secteur">Agriculture, pêche</span>
-                        <span class="opco-tel">📍 50 rue des Bois de Reinette, 97424 St-Leu</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>Opcommerce</strong>
-                        <span class="opco-secteur">Commerce, distribution</span>
-                        <span class="opco-tel">📍 Délégué AKTO - 5 rue André Lardy, 97438 Ste-Marie</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>Constructys</strong>
-                        <span class="opco-secteur">BTP</span>
-                        <span class="opco-tel">📍 59 rue de la République, 97438 Ste-Marie</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>UNIFORMATION</strong>
-                        <span class="opco-secteur">Économie sociale</span>
-                        <span class="opco-tel">📍 7 Boulevard du Chaudron, 97490 St-Denis</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>AFDAS</strong>
-                        <span class="opco-secteur">Culture, sport</span>
-                        <span class="opco-tel">📍 7 Bd du Chaudron, Centre Triton, 97490 Ste-Clotilde</span>
-                    </div>
-                    <div class="opco-item">
-                        <strong>OPCO 2i</strong>
-                        <span class="opco-secteur">Industrie</span>
-                        <span class="opco-tel">📍 Délégué AKTO - 5 rue André Lardy, 97438 Ste-Marie</span>
-                    </div>
-                </div>
-                <div style="text-align:center; margin-top:15px;">
-                    <a href="https://www.trouver-mon-opco.fr" target="_blank" class="btn-link">🔎 Trouver mon OPCO</a>
-                </div>
-            </div>
-        </div>
+      <div id="content-section">
+        <h3>Recherche d'alternance — 6 étapes</h3>
+        <ul>
+          <li>Identifier les familles d'entreprises cibles</li>
+          <li>Constituer un fichier de prospection (carte + tableau)</li>
+          <li>Pré·²parer un argumentaire court et clair</li>
+          <li>Multiplier les canaux (té·²lé·²phone, déˆpot physique, LinkedIn)</li>
+          <li>Suivre rigoureusement chaque contact (statuts standardisé·²s)</li>
+          <li>Relancer systé·²matiquement</li>
+        </ul>
+        <h3>Secteurs à contacter</h3>
+        <table>
+          <tr><th>Secteur</th><th>Exemples</th></tr>
+          <tr><td>Grande distribution</td><td>Hypermarché·²s, supermarché·²s, supé·²rettes</td></tr>
+          <tr><td>Prê·ªt-à·²-porter</td><td>Boutiques, franchises, chaussures</td></tr>
+          <tr><td>É·quipement maison</td><td>Bricolage, meubles, déˊco</td></tr>
+          <tr><td>Té·²lé·²phonie & services</td><td>Orange, SFR, banques, assurances</td></tr>
+          <tr><td>Commerce spécialisé</td><td>Optique, parfumerie, sport</td></tr>
+          <tr><td>Grossistes</td><td>Alimentaire, matéˊriaux, fournitures</td></tr>
+        </table>
+      </div>
     </div>
 
-    <div class="connector"></div>
+    <div id="map"></div>
+  </div>
 
-    <div class="branch-node">
-        <div class="branch-header" onclick="toggleBranch(3)">
-            <h2>3. Organismes de Formation</h2>
-            <span id="icon-3">▼</span>
+  <script>
+    // Données des entreprises (exemple réduit — à remplacer par les 308 points réels)
+    const entreprises = [
+      { nom: "E.Leclerc Saint-Pierre", categorie: "commerce", commune: "Saint-Pierre", lat: -21.339, lng: 55.478, secteur: "Grande distribution", contact: "contact@leclerc.re", alternance: true },
+      { nom: "LogiRun Transport", categorie: "logistique", commune: "Saint-Pierre", lat: -21.312, lng: 55.489, secteur: "Transport logistique", contact: "info@logirun.re", alternance: true },
+      { nom: "CFA Success Formation", categorie: "formation", commune: "Saint-Pierre", lat: -21.335, lng: 55.475, secteur: "Formation pro", contact: "contact@successformation.re", alternance: false },
+      { nom: "OPCO Mobilité·²s", categorie: "financeur", commune: "Saint-Denis", lat: -20.885, lng: 55.455, secteur: "Financeur", contact: "contact@opco-mobilites.fr", alternance: false },
+      { nom: "Pole Emploi Saint-Pierre", categorie: "institution", commune: "Saint-Pierre", lat: -21.336, lng: 55.476, secteur: "Service public", contact: "contact@pole-emploi.fr", alternance: false },
+    ];
+
+    let map;
+    let markers = [];
+    let infoWindow;
+
+    function initMap() {
+      map = new google.maps.Map(document.getElementById('map'), {
+        center: { lat: -21.3, lng: 55.5 },
+        zoom: 10,
+        mapTypeId: 'roadmap'
+      });
+
+      infoWindow = new google.maps.InfoWindow();
+
+      document.getElementById('category-filter').addEventListener('change', applyFilters);
+      document.getElementById('commune-filter').addEventListener('change', applyFilters);
+      document.getElementById('search-box').addEventListener('input', applyFilters);
+
+      applyFilters();
+    }
+
+    function getMarkerColor(categorie) {
+      const colors = {
+        commerce: '#27ae60',
+        formation: '#2980b9',
+        financeur: '#f39c12',
+        institution: '#7f8c8d',
+        logistique: '#8e44ad'
+      };
+      return colors[categorie] || '#7f8c8d';
+    }
+
+    function createMarker(data) {
+      const color = getMarkerColor(data.categorie);
+
+      const icon = {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 7,
+        fillColor: color,
+        fillOpacity: 0.9,
+        strokeColor: '#ffffff',
+        strokeWeight: 2,
+        anchor: new google.maps.Point(6, 6)
+      };
+
+      const marker = new google.maps.Marker({
+        position: { lat: data.lat, lng: data.lng },
+        map: map,
+        icon: icon,
+        title: data.nom
+      });
+
+      const content = `
+        <div style="font-size:13px; max-width:220px;">
+          <strong style="color:${color}; font-size:14px;">${data.nom}</strong><br>
+          <strong>Cat:</strong> ${data.categorie}<br>
+          <strong>Secteur:</strong> ${data.secteur}<br>
+          <strong>Commune:</strong> ${data.commune}<br>
+          <strong>Contact:</strong> ${data.contact}<br>
+          <strong>Alternance:</strong> ${data.alternance ? '✅ Oui' : '❌ Non'}
         </div>
+      `;
 
-        <div id="content-3" class="branch-content">
-            <button class="btn-pdf" onclick="generatePDF('export-3', '3_OF_CFA_Logistique.pdf')" data-html2canvas-ignore="true">
-                📄 Enregistrer en PDF
-            </button>
+      marker.addListener('click', () => {
+        infoWindow.setContent(content);
+        infoWindow.open(map, marker);
+      });
 
-            <div id="export-3" class="pdf-export">
-                <div class="info-block" style="background:#e8f6f3; padding:10px; border-radius:5px; border-left:4px solid var(--accent);">
-                    <div class="block-title">3.1 Contacts Prioritaires Logistique</div>
-                    <ul style="margin:0;">
-                        <li style="margin-bottom:10px;">
-                            <strong>SUCCESS FORMATION</strong><br>
-                            📞 02 62 25 51 94<br>
-                            ✉️ contact@successformation.re<br>
-                            📍 22 allée de la piscine, Bâtiment 2C, Centre Casabona, 97410 Saint-Pierre
-                        </li>
-                        <li style="margin-bottom:8px;">
-                            <strong>AFTRAL :</strong><br>
-                            📍 89 rue Henri Cornu, ZI Cambaie, 97460 St-Paul<br>
-                            📞 0262 22 17 17
-                        </li>
-                        <li style="margin-bottom:8px;">
-                            <strong>CCI Campus Pro :</strong><br>
-                            📍 65 rue Père Lafosse, 97410 St-Pierre<br>
-                            📞 0262 70 99 55
-                        </li>
-                        <li style="margin-bottom:8px;">
-                            <strong>CCI CIRFIM :</strong><br>
-                            📍 31 Avenue Raymond Mondon, 97420 Le Port<br>
-                            📞 0262 43 51 12
-                        </li>
-                        <li style="margin-bottom:8px;">
-                            <strong>CEFORA :</strong><br>
-                            📍 3 Avenue Théodore Drouhet, 97420 Le Port<br>
-                            📞 0262 24 40 49
-                        </li>
-                        <li style="margin-bottom:8px;">
-                            <strong>CFA Campus Réunion :</strong><br>
-                            📍 1 rue Francis Sautron, 97420 Le Port<br>
-                            📞 0262 29 26 26
-                        </li>
-                        <li>
-                            <strong>CFA-IROF :</strong><br>
-                            📍 6 Impasse Georges Gilerot, Bois d'Olives, 97410 St-Pierre<br>
-                            📞 0262 45 33 02
-                        </li>
-                    </ul>
-                </div>
+      return marker;
+    }
 
-                <div class="info-block">
-                    <div class="block-title">Résumé par Commune</div>
-                    <div class="badge-grid">
-                        <span class="badge">ST PIERRE (13)</span>
-                        <span class="badge">LE PORT (7)</span>
-                        <span class="badge">ST DENIS (7)</span>
-                        <span class="badge">ST PAUL (4)</span>
-                        <span class="badge">STE MARIE (1)</span>
-                        <span class="badge">ST LOUIS (1)</span>
-                        <span class="badge">ST ANDRE (1)</span>
-                        <span class="badge">LES AVIRONS (1)</span>
-                        <span class="badge">BRAS PANON (1)</span>
-                        <span class="badge">L'ETANG SALE (1)</span>
-                    </div>
-                </div>
+    function applyFilters() {
+      const catFilter = document.getElementById('category-filter').value;
+      const comFilter = document.getElementById('commune-filter').value;
+      const searchText = document.getElementById('search-box').value.toLowerCase();
 
-                <div class="info-block">
-                    <div class="block-title">Liste Complète - 38 OF/CFA Logistique</div>
-                    <div class="scroll-list">
-                        <p style="font-size:0.85rem; color:#666; font-style:italic; margin-bottom:10px;">
-                            ℹ️ Cette liste regroupe l'ensemble des acteurs déclarés. Pour une localisation précise des 30 autres organismes, veuillez consulter Formanoo ou le Rectorat.
-                        </p>
-                        <ol>
-                            <li><strong>AFTRAL</strong> - ST PAUL - 0262 22 17 17</li>
-                            <li><strong>AREFIP</strong> - ST PIERRE - 0262 96 19 79</li>
-                            <li>AXE RESSOURCE CONSEIL - ST PIERRE</li>
-                            <li>AirLise Formation - ST PAUL</li>
-                            <li>BEFORMA - ST DENIS</li>
-                            <li>CAMAS FORMATION - STE MARIE</li>
-                            <li><strong>CCI CAMPUS PRO</strong> - ST PIERRE - 0262 70 99 55</li>
-                            <li><strong>CCI CIRFIM</strong> - LE PORT - 0262 43 51 12</li>
-                            <li>CCI Pôle Nord - ST DENIS - 0262 48 35 00</li>
-                            <li>CCI Pôle Sud - ST PIERRE - 0262 96 96 96</li>
-                            <li><strong>CEFORA</strong> - LE PORT - 0262 24 40 49</li>
-                            <li><strong>CFA CAMPUS RÉUNION</strong> - LE PORT - 0262 29 26 26</li>
-                            <li><strong>CFA-IROF</strong> - ST PIERRE - 0262 45 33 02</li>
-                            <li>CFA-UR - ST DENIS - 0262 52 89 24</li>
-                            <li>CMA Formation Ste Clotilde - ST DENIS</li>
-                            <li>CMA Formation St Gilles - ST PAUL</li>
-                            <li>CMA Formation St Pierre - ST PIERRE</li>
-                            <li>CNAM - LE PORT</li>
-                            <li>CONCEPT FORMATION - ST DENIS</li>
-                            <li>Centre FPEA - ST LOUIS</li>
-                            <li>DEVELOP A OU - LES AVIRONS</li>
-                            <li>ECI DEMAIN EN MAIN - BRAS PANON</li>
-                            <li>ECM - ST PIERRE</li>
-                            <li>ELFE COACHING ECCA - ST DENIS</li>
-                            <li>ENDEMIA FORMATION - ST ANDRE</li>
-                            <li>FORMATION AUDIGARD - ST PIERRE</li>
-                            <li>GIP FCIP - ST DENIS</li>
-                            <li>GROUPE GEM FORMATION - ST PIERRE</li>
-                            <li>ICCI FORMATIONS - ST DENIS</li>
-                            <li>IDIS - LE PORT</li>
-                            <li>IFORMA SUD - ST PIERRE</li>
-                            <li>ISEC FORMATION - ST PIERRE</li>
-                            <li>LM ACADEMIE - ST PIERRE</li>
-                            <li>ORDIA SARL - LE PORT</li>
-                            <li>Réunion Apprentissage - L'ETANG SALE</li>
-                            <li><strong>SUCCESS FORMATION</strong> - ST PIERRE</li>
-                            <li>TETRANERGY NORD - ST DENIS</li>
-                            <li>TETRANERGY SUD - ST PIERRE - 0262 29 26 26</li>
-                        </ol>
-                        <small>Source : Formanoo 22/01/2026</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+      markers.forEach(m => m.setMap(null));
+      markers = [];
 
-    <div class="connector"></div>
+      let count = 0;
+      entreprises.forEach(data => {
+        const matchCat = (catFilter === 'all') || (data.categorie === catFilter);
+        const matchCom = (comFilter === 'all') || (data.commune === comFilter);
+        const matchSearch = !searchText || 
+          data.nom.toLowerCase().includes(searchText) || 
+          data.secteur.toLowerCase().includes(searchText);
 
-    <div class="branch-node">
-        <div class="branch-header" onclick="toggleBranch(4)">
-            <h2>4. Service Public & Emploi</h2>
-            <span>▼</span>
-        </div>
-
-        <div id="content-4" class="branch-content">
-            <button class="btn-pdf" onclick="generatePDF('export-4', '4_Service_Public_Emploi.pdf')" data-html2canvas-ignore="true">
-                📄 Enregistrer en PDF
-            </button>
-
-            <div id="export-4" class="pdf-export">
-                <div class="info-block">
-                    <span class="block-title">France Travail (17 Agences)</span>
-                    <p><strong>Tél Unique :</strong> 39 49</p>
-                    <div class="scroll-list">
-                        <ul>
-                            <li><strong>Saint-Denis :</strong> 357 rue Maréchal Leclerc</li>
-                            <li><strong>Sainte-Clotilde :</strong> 14 rue Claude Debussy</li>
-                            <li><strong>Du Moulin :</strong> 4 Allée Maureau, Ste-Clotilde</li>
-                            <li><strong>Sainte-Marie :</strong> 30 rue André Lardy</li>
-                            <li><strong>Saint-André :</strong> 494 rue Andropolis</li>
-                            <li><strong>Saint-Benoît :</strong> 4 rue des Glaïeuls</li>
-                            <li><strong>La Possession :</strong> 15 rue du Moulin Joli</li>
-                            <li><strong>Le Port :</strong> 99 av. du 20 Décembre 1848</li>
-                            <li><strong>Saint-Paul :</strong> 6 route Savannah</li>
-                            <li><strong>L'Éperon :</strong> 2 rue Fond Générese</li>
-                            <li><strong>Saint-Leu :</strong> ZAC Portail, 1 rue Galabé</li>
-                            <li><strong>St-Louis (Bel Air) :</strong> 20 rue de l'Étang</li>
-                            <li><strong>St-Louis (La Rivière) :</strong> 64 A rue de Cilaos</li>
-                            <li><strong>Ravine-des-Cabris :</strong> 403 chemin du Boeuf</li>
-                            <li><strong>St-Pierre (Sud) :</strong> 40 rue F. de Mahy</li>
-                            <li><strong>Le Tampon :</strong> 106 B rue Martinel Lassays</li>
-                            <li><strong>Saint-Joseph :</strong> 40 rue du Général de Gaulle</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="info-block">
-                    <span class="block-title">Missions Locales (Par secteur)</span>
-                    <div class="scroll-list">
-                        <p style="background:#eee; padding:5px; font-weight:bold;">SUD</p>
-                        <ul>
-                            <li><strong>Siège (St-Pierre) :</strong> 6 chemin Maxime Rivière</li>
-                            <li><strong>St-Louis :</strong> 4 rue du Vieux Moulin</li>
-                            <li><strong>Le Tampon :</strong> 2 rue Victor Le Vigoureux</li>
-                            <li><strong>St-Joseph :</strong> 334 rue Raphael Babet</li>
-                        </ul>
-
-                        <p style="background:#eee; padding:5px; font-weight:bold;">OUEST (MIO)</p>
-                        <ul>
-                            <li><strong>St-Paul :</strong> 65 rue du Kovil</li>
-                            <li><strong>Le Port :</strong> 99 Av. du 20 Décembre 1848</li>
-                            <li><strong>La Possession :</strong> 3 rue Barakani</li>
-                            <li><strong>St-Leu :</strong> 5 rue de l'Usine</li>
-                            <li><strong>Plateau-Caillou :</strong> 23 av. Julius Bénard</li>
-                            <li><strong>Le Guillaume :</strong> 3 chemin des Palmiers</li>
-                            <li><strong>La Saline :</strong> 266 bis rue Jean Albany</li>
-                            <li><strong>Rivière-des-Galets :</strong> 6 rue Karl Marx</li>
-                        </ul>
-
-                        <p style="background:#eee; padding:5px; font-weight:bold;">NORD</p>
-                        <ul>
-                            <li><strong>St-Denis (Source) :</strong> 33 ruelle du Couvent</li>
-                            <li><strong>Ste-Clotilde :</strong> 6 Avenue Desbassyns</li>
-                            <li><strong>Ste-Marie :</strong> 16 rue Augustin Panon</li>
-                            <li><strong>Ste-Suzanne :</strong> 1 rue Isnelle Amelin</li>
-                        </ul>
-
-                        <p style="background:#eee; padding:5px; font-weight:bold;">EST</p>
-                        <ul>
-                            <li><strong>St-André :</strong> 188 chemin Pente Sassy</li>
-                            <li><strong>Bras-Panon :</strong> 3 rue Robert</li>
-                            <li><strong>Salazie :</strong> 93 rue George Pompidou</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="info-block">
-                    <span class="block-title">Social & Urgences</span>
-                    <p><strong>Urgences :</strong> 15 (SAMU), 18 (Pompiers), 115 (Social).</p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="connector"></div>
-
-    <div class="branch-node">
-        <div class="branch-header" onclick="toggleBranch(5)">
-            <h2>5. L’agenda des manifestations 2026</h2>
-            <span>▼</span>
-        </div>
-
-        <div id="content-5" class="branch-content">
-            <button class="btn-pdf" onclick="generatePDF('export-5', '5_Agenda_2026.pdf')" data-html2canvas-ignore="true">
-                📄 Enregistrer en PDF
-            </button>
-
-            <div id="export-5" class="pdf-export">
-                <div class="info-block">
-                    <span class="block-title">🇫🇷 Semaines Nationales France Travail</span>
-                    <p style="font-size:0.9rem; color:#666;">Événements nationaux déclenchés localement (Forums, Job Datings, Visites).</p>
-                    <table>
-                        <tr><td><strong>Tourisme</strong></td><td>2 au 8 février 2026</td></tr>
-                        <tr><td><strong>Nucléaire</strong></td><td>9 au 13 mars 2026</td></tr>
-                        <tr><td><strong>Soin & Santé</strong></td><td>30 mars au 3 avril 2026</td></tr>
-                        <tr><td><strong>Handicap (SEEPH)</strong></td><td>Novembre 2026</td></tr>
-                        <tr><td><strong>Création (Re’start)</strong></td><td>Décembre 2026</td></tr>
-                    </table>
-                </div>
-
-                <div class="info-block" style="background:#fff3e0; border-left:4px solid #e67e22; padding:10px;">
-                    <span class="block-title">🚀 Semaine Nationale des Missions Locales</span>
-                    <p><strong>📅 Du 7 au 16 octobre 2026</strong></p>
-                    <ul>
-                        <li>Forums jeunes & emploi-formation</li>
-                        <li>Portes ouvertes & ateliers (CV, numérique)</li>
-                        <li>Actions d'orientation pour les 16-25 ans</li>
-                    </ul>
-                </div>
-
-                <div class="info-block">
-                    <span class="block-title">🎪 Les Grands Salons</span>
-                    <ul>
-                        <li><strong>Salon de l’Emploi Réunion (Nordev) :</strong> Fin 2026.</li>
-                        <li><strong>DomTomJob :</strong> Printemps (mars/avril).</li>
-                        <li><strong>Salons Orientation :</strong> Cnam, Lycées, Université (Toute l'année).</li>
-                    </ul>
-                </div>
-
-                <div class="info-block">
-                    <span class="block-title">🤝 Événements Partenariaux</span>
-                    <ul>
-                        <li><strong>Journées pour l’emploi :</strong> Actions locales (ex: Tampon, St-Pierre).</li>
-                        <li><strong>Job Datings Sectoriels :</strong> Logistique, BTP, Santé.</li>
-                        <li><strong>Salon Insertion :</strong> Dispositifs Jeunes & Pack Jeune.</li>
-                    </ul>
-                </div>
-
-                <div class="info-block">
-                    <span class="block-title">🔗 Liens & Suivi</span>
-                    <p style="font-size:0.9rem;">Programmes détaillés disponibles dès fin février 2026.</p>
-                    <ul>
-                        <li><a href="https://mesevenementsemploi.francetravail.fr" target="_blank">mesevenementsemploi.francetravail.fr</a> (Filtre "Réunion")</li>
-                        <li><a href="https://salonemploi.re" target="_blank">salonemploi.re</a></li>
-                        <li><strong>Réseaux Sociaux :</strong> Suivre France Travail 974 & Missions Locales.</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="connector"></div>
-
-    <div class="branch-node">
-        <div class="branch-header" onclick="toggleBranch(6)">
-            <h2>6. Les Partenaires Logistique</h2>
-            <span>▼</span>
-        </div>
-
-        <div id="content-6" class="branch-content">
-            <button class="btn-pdf" onclick="generatePDF('export-6', '6_Partenaires_Logistique.pdf')" data-html2canvas-ignore="true">
-                📄 Enregistrer en PDF
-            </button>
-
-            <div id="export-6" class="pdf-export">
-                <div class="info-block">
-                    <span class="block-title">Acteurs à La Réunion</span>
-                    <ul>
-                        <li><strong>TLF Réunion :</strong> Syndicat patronal.<br><em>Contact :</em> <a href="mailto:president@tlfreunion.fr">president@tlfreunion.fr</a> | 0692 85 77 84</li>
-                        <li><strong>FNTR Réunion :</strong> Leader transport routier.</li>
-                        <li><strong>Salariés :</strong> UR 974, CGT, CGT-FO, CFDT.</li>
-                    </ul>
-                </div>
-                <div class="info-block">
-                    <span class="block-title">Acteurs Nationaux</span>
-                    <ul>
-                        <li><strong>Union TLF :</strong> <a href="https://e-tlf.com" target="_blank">e-tlf.com</a></li>
-                        <li><strong>FNTR :</strong> <a href="https://fntr.fr" target="_blank">fntr.fr</a></li>
-                        <li><strong>SNTL :</strong> <a href="https://sntl.fr" target="_blank">sntl.fr</a></li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="connector"></div>
-
-    <div class="branch-node">
-        <div class="branch-header" onclick="toggleBranch(7)">
-            <h2>7. Les Réseaux Professionnels</h2>
-            <span>▼</span>
-        </div>
-
-        <div id="content-7" class="branch-content">
-            <button class="btn-pdf" onclick="generatePDF('export-7', '7_Reseaux_Professionnels.pdf')" data-html2canvas-ignore="true">
-                📄 Enregistrer en PDF
-            </button>
-
-            <div id="export-7" class="pdf-export">
-                <div class="info-block">
-                    <span class="block-title">Organismes d'État</span>
-                    <ul>
-                        <li><strong>France Compétences :</strong> <a href="https://fr.linkedin.com/company/francecompetences" target="_blank">LinkedIn</a></li>
-                        <li><strong>DGEFP :</strong> <a href="https://www.linkedin.com/company/dgefp" target="_blank">LinkedIn</a></li>
-                        <li><strong>Mon Compte Formation :</strong> <a href="https://moncompteformation.gouv.fr" target="_blank">Site web</a></li>
-                    </ul>
-                </div>
-                <div class="info-block">
-                    <span class="block-title">Logistique & Asso</span>
-                    <ul>
-                        <li><strong>France Logistique :</strong> <a href="https://fr.linkedin.com/company/plateforme-france-logistique" target="_blank">LinkedIn</a></li>
-                        <li><strong>France Supply Chain :</strong> <a href="https://www.francesupplychain.org" target="_blank">Site</a></li>
-                        <li><strong>Union TLF :</strong> <a href="https://fr.linkedin.com/company/union-tlf" target="_blank">LinkedIn</a></li>
-                        <li><strong>Afilog :</strong> <a href="https://afilog.org" target="_blank">Site</a></li>
-                    </ul>
-                </div>
-                <div class="info-block">
-                    <span class="block-title">Réseaux Sociaux</span>
-                    <ul>
-                        <li><strong>Insta :</strong> @travail_gouv, @francetravail, @Prefet974</li>
-                        <li><strong>TikTok :</strong> @onestlapourvous (France Travail)</li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-    </div>
-
-</div>
-
-<script>
-    // Fonction pour ouvrir/fermer les branches
-    function toggleBranch(id) {
-        var content = document.getElementById('content-' + id);
-        if (content.classList.contains('open')) {
-            content.classList.remove('open');
-        } else {
-            content.classList.add('open');
+        if (matchCat && matchCom && matchSearch) {
+          const marker = createMarker(data);
+          markers.push(marker);
+          count++;
         }
+      });
+
+      document.getElementById('count').textContent = count;
+      const catLabel = document.getElementById('category-filter').options[document.getElementById('category-filter').selectedIndex].text;
+      document.getElementById('current-filter').textContent = catLabel;
     }
 
-    // ✅ Fonction pour générer le PDF (1 par branche, limites cohérentes)
-    function generatePDF(elementId, filename) {
-        const element = document.getElementById(elementId);
-
-        // mode export (optionnel, enlève les ombres)
-        document.body.classList.add("is-exporting");
-
-        const opt = {
-            margin: [10, 10, 12, 10], // mm: top, right, bottom, left
-            filename: filename,
-            image: { type: "jpeg", quality: 0.98 },
-
-            html2canvas: {
-                scale: 2,
-                backgroundColor: "#ffffff",
-                useCORS: true,
-                scrollX: 0,
-                scrollY: 0,
-                windowWidth: element.scrollWidth
-            },
-
-            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-
-            // évite les découpes crades
-            pagebreak: {
-                mode: ["css", "legacy"],
-                avoid: ["table", "tr", ".info-block", "li", ".opco-item", ".scroll-list"]
-            }
-        };
-
-        html2pdf()
-            .set(opt)
-            .from(element)
-            .save()
-            .finally(() => {
-                document.body.classList.remove("is-exporting");
-            });
-    }
-</script>
-
+    google.maps.event.addDomListener(window, 'load', initMap);
+  </script>
 </body>
 </html>
