@@ -7,6 +7,13 @@ Carte interactive des entreprises du commerce et de la distribution du Sud de La
 - **Mode d'emploi de la recherche d'alternance** en 6 eˊtapes (meˊthode Sud Reˊunion) ;
 - Affichage progressif des marqueurs (aucun geˊocodage a` l'exeˊcution).
 
+## Volet social & handicap (ajout 12/2026)
+
+- Bouton **« ♿ 8. SOCIAL & HANDICAP »** : 25 points (MDPH, CCAS, CAF, France Services, Cap emploi, Agefiph, IRTS, CRA, ESAT, associations) ;
+- Sous-filtres par **volet** : droits & orientation, accompagnement emploi, formation & accessibilité, structures adaptées, associations ;
+- Panneau **« À qui s'adresser ? »** sous la carte (orientation par besoin, FALC) ;
+- Sources : annuaire MDPH, capemploi-974.com, catalogue des acteurs locaux FIPHFP 2022, annuaires CAF / service-public. 16 points sur 25 sont en position communale (⚠️ dans l'infobulle).
+
 ## Utilisation
 
 Site statique mono-fichier : ouvrir `index.html` ou activer GitHub Pages
