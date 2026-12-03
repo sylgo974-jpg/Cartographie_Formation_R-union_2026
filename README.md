@@ -2,7 +2,7 @@
 
 Carte interactive des entreprises du commerce et de la distribution du Sud de La Réunion, destinee aux apprenants en recherche d'alternance (titres professionnels commerce/vente), avec :
 
-- **308 points geolocalises** : pilotage, financeurs (OPCO), OF/CFA, service public de l'emploi, logistique et **228 entreprises commerce** ;
+- **325 points geolocalises** : pilotage, financeurs (OPCO), service public de l'emploi, logistique et **228 entreprises commerce, 25 acteurs social & handicap** ;
 - **Filtres par categorie** et **sous-filtres par famille** (grande distribution, commerce/vente, neˊgoce speˊcialiseˊ, cosmeˊtiques/bijoux, stations-service) ;
 - **Mode d'emploi de la recherche d'alternance** en 6 eˊtapes (meˊthode Sud Reˊunion) ;
 - Affichage progressif des marqueurs (aucun geˊocodage a` l'exeˊcution).
